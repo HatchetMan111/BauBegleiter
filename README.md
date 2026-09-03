@@ -14,13 +14,13 @@ und SQLite-Datenbank für spätere Rückgriffe. Keine Cloud — sensible Daten b
 > `USER`/`REPO` anpassen bzw. dieses Repo forken und URL ersetzen.
 
 ```bash
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/USER/baubegleiter/main/install/baubegleiter.sh)"
+bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
 ```
 
 Debug mit Voll-Log (`bash -x`):
 
 ```bash
-bash -x -c "$(wget -qLO - https://raw.githubusercontent.com/USER/baubegleiter/main/install/baubegleiter.sh)"
+bash -x -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
 ```
 
 Der Installer (Community-Scripts-konform, `set -euo pipefail`, idempotent):
@@ -33,7 +33,7 @@ Der Installer (Community-Scripts-konform, `set -euo pipefail`, idempotent):
 Umgebung übersteuerbar, z. B.:
 
 ```bash
-CTID=150 CPU=2 RAM=2048 DISK=10 IP="ip=192.168.1.50/24,gw=192.168.1.1" bash -c "$(wget -qLO - https://raw.githubusercontent.com/USER/baubegleiter/main/install/baubegleiter.sh)"
+CTID=150 CPU=2 RAM=2048 DISK=10 IP="ip=192.168.1.50/24,gw=192.168.1.1" bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
 ```
 
 ## Erwartete Ausgabe
