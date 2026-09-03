@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Login — Baubegleiter{% endblock %}{% block content %}
+<div class="card loginwrap"><h2>🔐 Anmelden</h2>
+<p><small class="mut">Standard-Login: <span class="kbd">admin</span> / <span class="kbd">admin</span> — danach in Einstellungen ändern. Alles läuft lokal, nichts geht in die Cloud.</small></p>
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+<form method="post"><label>Benutzer<input name="username" value="admin" required></label>
+<label>Passwort<input type="password" name="password" required></label>
+<button class="btn" type="submit">Anmelden</button></form></div>{% endblock %}

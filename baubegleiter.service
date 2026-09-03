@@ -1,0 +1,19 @@
+[Unit]
+Description=Baubegleiter - lokale Baubegleitung (Foto-Doku, Checklisten, Leitungskataster)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/baubegleiter
+Environment=BAUBEGLEITER_DATA=/var/lib/baubegleiter
+Environment=BAUBEGLEITER_PORT=8090
+ExecStart=/opt/baubegleiter/venv/bin/python /opt/baubegleiter/app.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

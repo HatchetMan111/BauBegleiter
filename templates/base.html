@@ -1,0 +1,9 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Baubegleiter{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><header><div class="brand">🏗️ Baubegleiter</div>
+<nav><a href="{{ url_for('index') }}">Projekte</a><a href="{{ url_for('wissen') }}">Wissen & Fallstricke</a>
+{% if session.get('uid') %}<a href="{{ url_for('einstellungen') }}">Einstellungen</a><a href="{{ url_for('logout') }}">Logout ({{ session.get('username') }})</a>{% endif %}</nav></header>
+<main>{% with m=get_flashed_messages(with_categories=true) %}{% for c,t in m %}<div class="flash {{c}}">{{t}}</div>{% endfor %}{% endwith %}
+{% block content %}{% endblock %}</main>
+<footer>Lokal • Keine Cloud • SQLite + Fotos unter <span class="kbd">data/</span> • Backup regelmäßig auf USB sichern</footer></body></html>

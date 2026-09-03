@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<h2>📖 Wie-was-funktioniert — {{ p['name'] }}</h2>
+<p><small class="mut">Bedienungsanleitungen, Heizungseinstellungen, Filtertypen, Wartungsintervalle, Codes — alles was man in 5 Jahren noch wissen muss.</small></p>
+<div class="card"><form method="post"><div class="grid g2"><div><label>Titel *<input name="titel" required placeholder="z. B. Fußbodenheizung Heizkreise OG"></label></div>
+<div><label>Kategorie<input name="kategorie" placeholder="Heizung, Elektro, Sanitär, Lüftung, Netzwerk, Sicherheit …"></label></div></div>
+<label>Inhalt<textarea name="inhalt" placeholder="Bedienung, Einstellungen, Wartung, Ersatzteile, Fachfirma + Telefon …"></textarea></label>
+<button class="btn" type="submit">Speichern</button></form></div>
+{% for r in rows %}<div class="card"><h3>{{r['titel']}} <span class="badge">{{r['kategorie']}}</span></h3>
+<div style="white-space:pre-wrap">{{r['inhalt']}}</div><p><small class="mut">{{r['erstellt_am']}}</small></p>
+<form method="post" action="{{ url_for('anleitung_loeschen', pid=p['id'], aid=r['id']) }}" onsubmit="return confirm('Löschen?')"><button class="btn danger" type="submit">Löschen</button></form></div>
+{% else %}<div class="card">Noch keine Anleitungen.</div>{% endfor %}
+<p><a class="btn sec" href="{{ url_for('projekt_detail', pid=p['id']) }}">← Zurück</a></p>{% endblock %}

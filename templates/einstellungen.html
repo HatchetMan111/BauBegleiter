@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<h2>⚙️ Einstellungen</h2>
+<div class="card"><h3>Passwort ändern (Benutzer: {{ user['username'] }})</h3>
+{% if msg %}<div class="flash ok">{{msg}}</div>{% endif %}
+<form method="post"><input type="hidden" name="action" value="passwort">
+<label>Altes Passwort<input type="password" name="alt" required></label>
+<label>Neues Passwort<input type="password" name="neu" required></label>
+<label>Neues Passwort (Wiederholung)<input type="password" name="neu2" required></label>
+<button class="btn" type="submit">Passwort ändern</button></form></div>
+<div class="card"><h3>💾 Backup / Daten</h3>
+<p><small class="mut">Datenbank: <span class="kbd">{{ dbpath }}</span><br>Port: <span class="kbd">{{ port }}</span><br>
+Fotos liegen in <span class="kbd">data/uploads/</span>. Für Voll-Backup zusätzlich den Upload-Ordner kopieren.</small></p>
+<p><a class="btn" href="{{ url_for('backup') }}">Datenbank herunterladen</a></p>
+<p><small class="mut">Tipp: Backup + Uploads auf USB/NAS kopieren. Sensible Daten bleiben lokal — keine Cloud.</small></p></div>{% endblock %}

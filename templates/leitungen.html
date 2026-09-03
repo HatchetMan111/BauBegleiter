@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block content %}
+<h2>🔌 Leitungskataster — {{ p['name'] }}</h2>
+<p><small class="mut">WO liegt WAS? Jede Leitung/Rohr/Kabel mit Raum+Wand+Höhe eintragen + Foto in Fotodoku. Später beim Bohren/Dübeln danach suchen!</small></p>
+<div class="card"><form method="post"><div class="grid g2">
+<div><label>Kategorie<select name="kategorie"><option>Elektro</option><option>Netzwerk</option><option>Wasser kalt</option><option>Wasser warm</option><option>Abwasser</option><option>Heizung / FBH</option><option>Lüftung</option><option>Gas</option><option>PV / Wallbox</option><option>Sonstiges</option></select></label></div>
+<div><label>Titel *<input name="titel" required placeholder="z. B. Steckdosenkreis Küche, Abwasser DN100, CAT7 Büro"></label></div>
+<div><label>Raum + Wand<input name="raum_wand" placeholder="z. B. Küche Ostwand, Bad Boden, Flur Decke"></label></div>
+<div><label>Höhe / Verlauf<input name="hoehe_verlauf" placeholder="z. B. 30 cm über OKFF, senkrecht ab Verteiler"></label></div>
+<div><label>Material / Querschnitt<input name="material" placeholder="z. B. NYM 5×2,5, KG2000 DN110, CAT7"></label></div>
+<div><label>Foto-Verweis<input name="beschreibung" placeholder="z. B. Foto Nr./Datum, Tiefe 80 cm, Absperrung hinter Revisionsklappe"></label></div>
+</div><button class="btn" type="submit">Eintragen</button></form></div>
+<div class="card"><form method="get"><input name="q" value="{{q}}" placeholder="Suchen: Küche, DN100, CAT7 …"><button class="btn sec" type="submit">Suchen</button></form></div>
+<div class="card"><table><tr><th>Kategorie</th><th>Leitung</th><th>Lage</th><th>Details</th><th></th></tr>
+{% for r in rows %}<tr><td><span class="badge">{{r['kategorie']}}</span></td><td><b>{{r['titel']}}</b><br><small class="mut">{{r['erstellt_am']}}</small></td>
+<td>{{r['raum_wand']}}<br><small>{{r['hoehe_verlauf']}}</small></td><td>{{r['material']}}<br><small>{{r['beschreibung']}}</small></td>
+<td><form method="post" action="{{ url_for('leitung_loeschen', pid=p['id'], lid=r['id']) }}" onsubmit="return confirm('Löschen?')"><button class="btn danger" type="submit">✕</button></form></td></tr>
+{% else %}<tr><td colspan="5">Noch keine Einträge.</td></tr>{% endfor %}</table></div>
+<p><a class="btn sec" href="{{ url_for('projekt_detail', pid=p['id']) }}">← Zurück</a></p>{% endblock %}

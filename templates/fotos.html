@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block content %}
+<h2>📷 Fotodokumentation — {{ p['name'] }}</h2>
+<p><small class="mut">Regel: Von JEDEM Bauschritt Fotos (alle Wände + Maßband/Zollstock + Datum). Später unsichtbare Bereiche (Erdreich, Schlitze, Estrich, Dämmung) sind sonst verloren.</small></p>
+<div class="card"><form method="post" enctype="multipart/form-data">
+<div class="grid g3"><div><label>Foto / PDF / Video<input type="file" name="foto" accept="image/*,.pdf,.mp4,.mov" required></label></div>
+<div><label>Phase<select name="phase_id"><option value="">—</option>{% for ph in phases %}<option value="{{ph['id']}}">{{ph['titel']}}</option>{% endfor %}</select></label></div>
+<div><label>Raum / Ort<input name="raum" placeholder="z. B. OG Bad, Nordwand, Höhe 1,5 m"></label></div></div>
+<label>Beschreibung<input name="beschreibung" placeholder="Was ist zu sehen? Maß? Mangel?"></label>
+<label>Checklisten-Punkt (optional)<select name="checklist_id"><option value="">—</option>{% for c in checks %}<option value="{{c['id']}}">{{c['titel']}}</option>{% endfor %}</select></label>
+<button class="btn" type="submit">Hochladen</button></form></div>
+<div class="card"><form method="get"><div class="grid g3"><div><label>Suche<input name="q" value="{{q}}" placeholder="Bad, Elektro, Riss …"></label></div>
+<div><label>Phase<select name="phase"><option value="">alle</option>{% for ph in phases %}<option value="{{ph['id']}}" {% if phase_filter==ph['id']|string %}selected{% endif %}>{{ph['titel']}}</option>{% endfor %}</select></label></div>
+<div><label>&nbsp;<button class="btn sec" type="submit">Filtern</button></label></div></div></form></div>
+<div class="gallery">{% for r in rows %}<div class="card">
+{% if r['dateiname'].endswith('.pdf') %}<a href="{{ url_for('uploads', fname=r['dateiname']) }}">📄 {{ r['originalname'] }}</a>
+{% elif r['dateiname'].endswith('.mp4') or r['dateiname'].endswith('.mov') %}<video controls src="{{ url_for('uploads', fname=r['dateiname']) }}"></video>
+{% else %}<a href="{{ url_for('uploads', fname=r['dateiname']) }}"><img loading="lazy" src="{{ url_for('uploads', fname=r['dateiname']) }}"></a>{% endif %}
+<div><b>{{ r['beschreibung'] or r['originalname'] }}</b><br><small class="mut">{{ r['raum'] }} • {{ r['phasentitel'] or '' }}{% if r['checktitel'] %} • {{ r['checktitel'] }}{% endif %} • {{ r['aufgenommen_am'] }}</small></div>
+<form method="post" action="{{ url_for('foto_loeschen', pid=p['id'], fid=r['id']) }}" onsubmit="return confirm('Foto löschen?')"><button class="btn danger" type="submit">Löschen</button></form></div>
+{% else %}<div class="card">Noch keine Fotos. Jetzt ersten Bauschritt fotografieren!</div>{% endfor %}</div>
+<p><a class="btn sec" href="{{ url_for('projekt_detail', pid=p['id']) }}">← Zurück zum Projekt</a></p>{% endblock %}

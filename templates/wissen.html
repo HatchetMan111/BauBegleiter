@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}
+<h2>📚 Wissen & Fallstricke je Baufortschritt</h2>
+<p><small class="mut">Vor JEDEM Gewerk lesen. Das spart fünfstellige Summen.</small></p>
+{% for ph in phases %}<div class="card phase"><h3>{{ph['titel']}}</h3><p>{{ph['beschreibung']}}</p><div class="fall">{{ph['fallstricke']}}</div></div>{% endfor %}{% endblock %}
