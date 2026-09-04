@@ -1,25 +1,51 @@
 {% extends "base.html" %}{% block content %}
 <h2>{{ p['name'] }}</h2>
-<p><small class="mut">{{ p['adresse'] }} • {{ p['bauherr'] }} • {{ done }}/{{ total }} ({{ pct }} %) • 📷 {{ fotos_total }} • 🔌 {{ leit_total }}</small></p>
-<div class="prog"><div style="width:{{pct}}%"></div></div>
-<p><a class="btn ghost" href="{{ url_for('fotos', pid=p['id']) }}">📷 Fotodoku</a>
+<p><small class="mut">{{ p['adresse'] }} • {{ p['bauherr'] }} • {{ done }}/{{ total }} erledigt ({{ pct }} %) • 📷 {{ fotos_total }} Fotos • 🔌 {{ leit_total }} Leitungen</small></p>
+<div class="prog big"><div style="width:{{pct}}%"></div></div>
+<p class="actions"><a class="btn ghost" href="{{ url_for('fotos', pid=p['id']) }}">📷 Fotodoku</a>
 <a class="btn ghost" href="{{ url_for('leitungen', pid=p['id']) }}">🔌 Leitungskataster</a>
 <a class="btn ghost" href="{{ url_for('anleitungen', pid=p['id']) }}">📖 Wie-was-funktioniert</a>
 <a class="btn sec" href="{{ url_for('projekt_edit', pid=p['id']) }}">✏️ Stammdaten</a></p>
-<div class="card"><b>Stammdaten:</b> Bauweise: {{ p['bauweise'] }} | Planer: {{ p['planer'] }} | Bauleiter: {{ p['bauleiter'] }}<br>
-Firmen: {{ p['firmen'] }}<br>Start: {{ p['start_datum'] }} | Geplant fertig: {{ p['ende_geplant'] }} | Budget: {{ p['budget'] }} | Status: {{ p['status'] }}<br>
+<div class="card meta"><b>Stammdaten:</b> Bauweise: {{ p['bauweise'] }} | Planer: {{ p['planer'] }} | Bauleiter: {{ p['bauleiter'] }}<br>
+Firmen: {{ p['firmen'] }}<br>Start: {{ p['start_datum'] }} | Geplant fertig: {{ p['ende_geplant'] }} | Budget: {{ p['budget'] }} | Status: <span class="badge st-{{ p['status'] }}">{{ p['status'] }}</span><br>
 Notizen: {{ p['notizen'] }}</div>
-{% for ph, items, d in data %}
-<div class="card phase"><h3>{{ ph['titel'] }} <span class="badge">{{ d }}/{{ items|length }}</span></h3>
-<p><small class="mut">{{ ph['beschreibung'] }}</small></p>
-<div class="fall">{{ ph['fallstricke'] }}</div>
-{% for it in items %}
+
+<nav class="toc" aria-label="Bauablauf">
+  <span class="toc-t">Bauablauf:</span>
+  {% for e in data %}
+  <a href="#phase-{{ e.ph['id'] }}" class="{% if e.done == e.total %}ok{% endif %}" title="{{ e.done }}/{{ e.total }} erledigt">{{ e.ph['titel'] }} <b>{{ e.done }}/{{ e.total }}</b></a>
+  {% endfor %}
+</nav>
+
+{% for e in data %}
+<details class="card phase" id="phase-{{ e.ph['id'] }}" {% if e.open %}open{% endif %}>
+<summary>
+  <span class="ph-titel">{{ e.ph['titel'] }}</span>
+  <span class="badge {% if e.done == e.total %}done{% endif %}">{{ e.done }}/{{ e.total }}</span>
+  <span class="mini-prog"><span style="width:{{ (e.done / e.total * 100)|round(0) if e.total else 0 }}%"></span></span>
+</summary>
+<div class="ph-body">
+<p class="mut">{{ e.ph['beschreibung'] }}</p>
+
+{% if e.foto %}<div class="fotobox">📷 <b>Foto-Pflicht in dieser Phase:</b> {{ e.foto }}</div>{% endif %}
+
+<h4>⚠️ Fallstricke — unbedingt beachten</h4>
+<div class="risiken">
+{% for r in e.risiken %}
+<div class="risiko"><div class="risiko-t">{{ r.t }}</div><div class="risiko-x">{{ r.x }}</div></div>
+{% endfor %}
+</div>
+
+<h4>✅ Checkliste <small class="mut">({{ e.done }}/{{ e.total }})</small></h4>
+{% for it in e['items'] %}
 <div class="check {% if it['erledigt'] %}done{% endif %}" id="c{{ it['id'] }}">
 <div class="t">{% if it['pflicht_foto'] %}<span class="pflicht">📷 FOTO-PFLICHT</span> {% endif %}{{ it['titel'] }}</div>
 <div><small>{{ it['detail'] }}</small></div>
-{% if it['notiz'] %}<div><small class="mut">📝 {{ it['notiz'] }}{% if it['erledigt_am'] %} ({{ it['erledigt_am'] }}){% endif %}</small></div>{% endif %}
+{% if it['notiz'] %}<div class="notiz">📝 {{ it['notiz'] }}{% if it['erledigt_am'] %} <small class="mut">({{ it['erledigt_am'] }})</small>{% endif %}</div>{% endif %}
 <div><small class="mut">📷 {{ it['fotos'] }} Foto(s)</small></div>
 <form method="post" action="{{ url_for('check_toggle', pid=p['id'], cid=it['id']) }}" style="display:inline"><button class="btn {% if not it['erledigt'] %}sec{% endif %}" type="submit">{% if it['erledigt'] %}✅ Erledigt — zurücknehmen{% else %}☐ Als erledigt markieren{% endif %}</button></form>
-<form method="post" action="{{ url_for('check_notiz', pid=p['id'], cid=it['id']) }}" style="margin-top:6px"><input name="notiz" placeholder="Notiz / Maß / Mangel …" value="{{ it['notiz'] or '' }}"><button class="btn ghost" type="submit">Notiz speichern</button></form>
-</div>{% endfor %}</div>{% endfor %}
-<div class="card"><form method="post" action="{{ url_for('projekt_loeschen', pid=p['id']) }}" onsubmit="return confirm('Projekt + alle Fotos wirklich löschen?')"><button class="btn danger" type="submit">Projekt löschen</button></form></div>{% endblock %}
+<form method="post" action="{{ url_for('check_notiz', pid=p['id'], cid=it['id']) }}" class="notizform"><input name="notiz" placeholder="Notiz / Maß / Mangel …" value="{{ it['notiz'] or '' }}"><button class="btn ghost" type="submit">Notiz speichern</button></form>
+</div>{% endfor %}
+</div>
+</details>{% endfor %}
+<div class="card noprint"><form method="post" action="{{ url_for('projekt_loeschen', pid=p['id']) }}" onsubmit="return confirm('Projekt + alle Fotos wirklich löschen?')"><button class="btn danger" type="submit">Projekt löschen</button></form></div>{% endblock %}

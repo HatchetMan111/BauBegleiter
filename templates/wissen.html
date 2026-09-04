@@ -1,4 +1,51 @@
 {% extends "base.html" %}{% block content %}
 <h2>📚 Wissen & Fallstricke je Baufortschritt</h2>
-<p><small class="mut">Vor JEDEM Gewerk lesen. Das spart fünfstellige Summen.</small></p>
-{% for ph in phases %}<div class="card phase"><h3>{{ph['titel']}}</h3><p>{{ph['beschreibung']}}</p><div class="fall">{{ph['fallstricke']}}</div></div>{% endfor %}{% endblock %}
+<p><small class="mut">Vor JEDEM Gewerk lesen. Das spart fünfstellige Summen. Klick auf eine Phase zum Auf-/Zuklappen — oder filtern:</small></p>
+<div class="card noprint"><input id="wfilter" placeholder="Filtern, z. B. Abdichtung, Estrich, FI, Lüftung …" autocomplete="off"></div>
+<div id="wlist">
+{% for e in phases %}
+<details class="card phase" open data-search="{{ (e.ph['titel'] ~ ' ' ~ e.ph['beschreibung'] ~ ' ' ~ (e.foto or ''))|lower }}">
+<summary>
+  <span class="ph-titel">{{ e.ph['titel'] }}</span>
+  <span class="badge">{{ e.n }} Punkte</span>
+</summary>
+<div class="ph-body">
+<p class="mut">{{ e.ph['beschreibung'] }}</p>
+{% if e.foto %}<div class="fotobox">📷 <b>Foto-Pflicht in dieser Phase:</b> {{ e.foto }}</div>{% endif %}
+<h4>⚠️ Fallstricke — unbedingt beachten</h4>
+<div class="risiken">
+{% for r in e.risiken %}
+<div class="risiko" data-search="{{ (r.t ~ ' ' ~ r.x)|lower }}"><div class="risiko-t">{{ r.t }}</div><div class="risiko-x">{{ r.x }}</div></div>
+{% endfor %}
+</div>
+</div>
+</details>
+{% endfor %}
+</div>
+<p id="noresult" class="card" style="display:none">Keine Treffer — Begriff anpassen.</p>
+<script>
+(function(){
+  var inp = document.getElementById('wfilter');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#wlist details.phase'));
+  var none = document.getElementById('noresult');
+  inp.addEventListener('input', function(){
+    var q = inp.value.trim().toLowerCase();
+    var visible = 0;
+    cards.forEach(function(d){
+      var hit = !q;
+      var risks = d.querySelectorAll('.risiko');
+      risks.forEach(function(r){
+        var ok = !q || (d.getAttribute('data-search')||'').indexOf(q) > -1
+                      || (r.getAttribute('data-search')||'').indexOf(q) > -1;
+        r.style.display = ok ? '' : 'none';
+        if (ok) hit = true;
+      });
+      d.style.display = hit ? '' : 'none';
+      if (q && hit) d.open = true;
+      if (hit) visible++;
+    });
+    none.style.display = visible ? 'none' : '';
+  });
+})();
+</script>
+{% endblock %}

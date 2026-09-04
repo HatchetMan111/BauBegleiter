@@ -2,7 +2,7 @@
 <h2>Bauprojekte</h2><a class="btn" href="{{ url_for('projekt_neu') }}">＋ Grundprojekt anlegen</a>
 {% for p in projects %}{% set d,t,pc = prog[p['id']] %}
 <div class="card"><h3><a href="{{ url_for('projekt_detail', pid=p['id']) }}">{{ p['name'] }}</a></h3>
-<p><small class="mut">{{ p['adresse'] }} • {{ p['bauherr'] }} • Status: {{ p['status'] }} • {{ d }}/{{ t }} Punkte ({{ pc }} %)</small></p>
+<p><small class="mut">{{ p['adresse'] }} • {{ p['bauherr'] }} • <span class="badge st-{{ p['status'] }}">{{ p['status'] }}</span> • {{ d }}/{{ t }} Punkte ({{ pc }} %)</small></p>
 <div class="prog"><div style="width:{{pc}}%"></div></div>
 <p><a class="btn ghost" href="{{ url_for('projekt_detail', pid=p['id']) }}">Öffnen</a>
 <a class="btn sec" href="{{ url_for('fotos', pid=p['id']) }}">📷 Fotos</a>

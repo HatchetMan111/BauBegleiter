@@ -13,6 +13,10 @@ label{font-weight:700;font-size:13px;color:#44403c}textarea{min-height:90px}
 @media(max-width:800px){.g2,.g3{grid-template-columns:1fr}}
 .flash{padding:10px;border-radius:8px;margin:10px 0;white-space:pre-wrap}.flash.ok{background:#dcfce7;color:#14532d}.flash.err{background:#fee2e2;color:#7f1d1d}
 .badge{display:inline-block;background:#fef3c7;border:1px solid #f59e0b;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700}
+.badge.done{background:#dcfce7;border-color:#16a34a;color:#14532d}
+.badge.st-aktiv{background:#dcfce7;border-color:#16a34a;color:#14532d}
+.badge.st-pausiert{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.badge.st-abgeschlossen{background:#e7e5e4;border-color:#a8a29e;color:#44403c}
 .phase{border-left:6px solid var(--acc)}.fall{white-space:pre-wrap;background:#fffbeb;border:1px dashed #d97706;border-radius:8px;padding:10px;font-size:14px}
 .check{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}.check.done{background:#f0fdf4;border-color:#86efac}
 .check .t{font-weight:800}.pflicht{color:var(--err);font-weight:800;font-size:12px}
@@ -22,3 +26,42 @@ label{font-weight:700;font-size:13px;color:#44403c}textarea{min-height:90px}
 small.mut{color:var(--mut)}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
 .loginwrap{max-width:420px;margin:60px auto}.kbd{background:#eee;border-radius:4px;padding:1px 6px;font-family:monospace}
 footer{text-align:center;color:var(--mut);font-size:12px;margin:30px}
+/* ---------- UX-Pass: Accordion, TOC, Risiko-Karten, Fotobox ---------- */
+h4{margin:18px 0 8px;font-size:16px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.prog.big{height:18px}
+details.phase{padding:0}
+details.phase>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:14px 16px;font-weight:800;font-size:17px}
+details.phase>summary::-webkit-details-marker{display:none}
+details.phase>summary::before{content:"▸";color:var(--acc);font-size:18px;flex:none}
+details.phase[open]>summary::before{content:"▾"}
+details.phase>summary:hover{background:#fafaf9}
+.ph-titel{flex:1}
+.mini-prog{flex:none;width:110px;height:10px;background:#e7e5e4;border-radius:6px;overflow:hidden}
+.mini-prog>span{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#b45309)}
+.ph-body{padding:0 16px 16px}
+.toc{position:sticky;top:0;z-index:5;background:#1c1917;border-radius:10px;padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.toc-t{color:#fbbf24;font-weight:800;font-size:13px}
+.toc a{color:#e7e5e4;text-decoration:none;font-size:12.5px;background:#292524;border:1px solid #44403c;border-radius:8px;padding:5px 9px}
+.toc a:hover{border-color:#fbbf24}
+.toc a.ok{border-color:#16a34a;color:#bbf7d0}
+.toc a b{color:#fbbf24}.toc a.ok b{color:#4ade80}
+.risiken{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+@media(max-width:800px){.risiken{grid-template-columns:1fr}}
+.risiko{background:#fffbeb;border:1px solid #fcd34d;border-left:5px solid #d97706;border-radius:10px;padding:10px 12px}
+.risiko-t{font-weight:800;font-size:14px;margin-bottom:4px}
+.risiko-t::before{content:"⚠️ "}
+.risiko-x{font-size:13.5px;line-height:1.5;color:#44403c}
+.fotobox{background:#eff6ff;border:1px solid #93c5fd;border-left:5px solid #2563eb;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.meta{font-size:14px;line-height:1.7}
+.notiz{background:#f5f5f4;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:14px}
+.notizform{display:flex;gap:8px;margin-top:6px}
+.notizform input{margin:0}.notizform .btn{flex:none}
+.check .btn{margin-top:6px}
+/* ---------- Druck (Dokumentation als PDF) ---------- */
+@media print{
+  header nav,footer,.actions,.noprint,.notizform,.toc,#wfilter,.btn,form{display:none!important}
+  body{background:#fff}main{max-width:none;margin:0;padding:0}
+  .card{box-shadow:none;break-inside:avoid}
+  .risiken{grid-template-columns:1fr 1fr}
+}

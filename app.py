@@ -157,7 +157,9 @@ PHASES_SEED = [
             "• Entwässerung: Dachrinne mit Gefälle, Fallrohre an Grundleitung angeschlossen (nicht versickern "
             "lassen neben Fundament!). Dichtprobe bei Regen fotografieren.\n"
             "• Einbruchschutz: Fenster mind. RC2 im EG, abschließbare Griffe, Haustür mit Mehrfachverriegelung — "
-            "nachrüsten teurer als gleich bestellen."
+            "nachrüsten teurer als gleich bestellen.\n"
+            "• FOTO-PFLICHT: Dampfbremse-Nähte + Manschetten, Fenster-Anschlussfugen (alle 4 Seiten je Fenster), "
+            "Dach-Details (First/Traufe/Kehl), WDVS-Armierung + Dübelbild — alles VOR Verkleidung bzw. Gerüstabbau fotografieren."
         ),
         "items": [
             ("Dampfbremse / Luftdichtheit lückenlos verklebt", "Jede Naht + Manschette fotografieren. Blower-Door-Termin VOR Verkleidung einplanen.", True),
@@ -192,7 +194,9 @@ PHASES_SEED = [
             "Dimensionierung = Lärm + Zug.\n"
             "• Netzwerk/Smart: CAT7 + Leerrohre sternförmig zum Verteiler, Glasfaser-Leerrohr ins Haus, "
             "Sat/Klingel/Türsprechanlage + PoE für Kameras gleich mitlegen. Nachträglich geht fast nichts mehr.\n"
-            "• KEIN Verputzen/Estrich ohne Freigabe: Druckprotokolle + Fotos + Kataster-Einträge zuerst!"
+            "• KEIN Verputzen/Estrich ohne Freigabe: Druckprotokolle + Fotos + Kataster-Einträge zuerst!\n"
+            "• FOTO-PFLICHT: jeder Raum 4 Wände + Decke + Boden mit Zollstock (Höhe/Abstände), Verteiler beschriftet, "
+            "Manometer der Druckprobe, Heizkreis-Verlegebild — alles SOFORT hochladen + in den Leitungskataster eintragen."
         ),
         "items": [
             ("Jeder Raum: 4 Wände + Decke + Boden fotografiert (mit Zollstock)", "Pflicht! Fotos sofort hochladen + beschriften. Nach Putz ist alles weg.", True),
@@ -224,7 +228,9 @@ PHASES_SEED = [
             "• Trockenbau: Profile + Dämmung + doppelte Beplankung im Bad (Imprägniert GKBI!), Dampfbremse "
             "nicht verletzen. Schraubenabstände + Stöße versetzt fotografieren.\n"
             "• Lüften & Heizen in der Bauphase: Stoßlüften + Bautrockner-Protokoll, Luftfeuchte messen "
-            "(<60 %). Sonst Schimmel hinter Folien/Platten."
+            "(<60 %). Sonst Schimmel hinter Folien/Platten.\n"
+            "• FOTO-PFLICHT: Randdämmstreifen + Fugen, Bad-Abdichtung JEDER Schicht (Ecken + Durchdringungen), "
+            "Gefälle-Nachweis am Ablauf, CM-Messwert — alles VOR Fliese/Belag fotografieren."
         ),
         "items": [
             ("Randdämmstreifen + Fugenplan eingehalten", "Foto: Estrich berührt keine Wand. Fugen übernommen, nicht übermörtelt.", True),
@@ -252,7 +258,9 @@ PHASES_SEED = [
             "• Elektro-Endmontage: Jede Steckdose/Lampe/Schalter testen + protokollieren, FI-Testknopf, "
             "Beschriftung Verteiler final fotografieren. Rauchmelder (Pflicht!) vernetzt + mit Fernwartung.\n"
             "• Schlüsselmanagement: Schließanlage protokollieren (wer hat welchen Schlüssel/Zylinder), "
-            "Bauzylinder gegen endgültige tauschen."
+            "Bauzylinder gegen endgültige tauschen.\n"
+            "• FOTO-PFLICHT: Streiflicht-Mängel (mit Krepp markiert), jede Silikonfuge, Verteiler final beschriftet, "
+            "Chargennummern von Boden/Fliesen + eingelagerte Ersatzpakete."
         ),
         "items": [
             ("Streiflicht-Abnahme Wände/Decken (Q3/Q4)", "Mängel mit Malerkrepp markieren + fotografieren. Nachbesserung schriftlich mit Frist.", True),
@@ -278,7 +286,9 @@ PHASES_SEED = [
             "• Leerrohre für später: Strom/Wasser/Netzwerk zu Garage, Gartenhaus, Torantrieb, Kameras, "
             "Bewässerung JETZT mitlegen (mit Zugdraht!). Fotos + Kataster.\n"
             "• Pflaster-Unterbau verdichten + Frostschutz, Fugen einsanden. Setzung fotografieren (vor/nach Rütteln).\n"
-            "• Grenzbebauung/Zaunhöhe mit Nachbar + Bebauungsplan abgleichen — Rückbau ist teuer."
+            "• Grenzbebauung/Zaunhöhe mit Nachbar + Bebauungsplan abgleichen — Rückbau ist teuer.\n"
+            "• FOTO-PFLICHT: Gefälle-Nachweis (Wasserwaage/Richtschnur), Sockel rund ums Haus, "
+            "Leerrohr-Verläufe + Anschlüsse (Strom/Wasser/Netz), Pflaster-Unterbau VOR dem Rütteln."
         ),
         "items": [
             ("Gefälle vom Haus weg (2 %) geprüft", "Foto mit Wasserwaage. Pfützen-Test bei Regen.", True),
@@ -309,7 +319,9 @@ PHASES_SEED = [
             "• Restmängel nachverfolgen: Fristen kalendarisch überwachen, nach Fristablauf Ersatzvornahme "
             "androhen (schriftlich!). Fotos vorher/nachher.\n"
             "• SICHERUNG: Datenbank + Fotos exportieren (Einstellungen → Backup) und extern lagern (USB). "
-            "Diese Doku entscheidet in 10 Jahren über Wert und Reparaturkosten."
+            "Diese Doku entscheidet in 10 Jahren über Wert und Reparaturkosten.\n"
+            "• FOTO-PFLICHT: Abnahmeprotokoll (Scan als PDF), jeder Mangel vorher/nachher, alle Zählerstände, "
+            "übergebene Revisionspläne + Schlüsselprotokoll."
         ),
         "items": [
             ("Förmliche Abnahme mit Protokoll + Sachverständiger", "Protokoll als PDF hochladen. Einbehalt schriftlich festhalten.", True),
@@ -476,6 +488,47 @@ def project_progress(db, project_id: int):
     return (done, total, round(done / total * 100) if total else 0)
 
 
+def parse_phase_inhalt(raw):
+    """Strukturiert den Phasen-Infotext ('• Titel: Text ...', '• FOTO-PFLICHT: ...')
+    in einzelne Risiko-Karten + separaten Foto-Hinweis.
+    Rueckgabe: (risiken[{t, x}], foto|None). Robust gegen Formatvarianten."""
+    risiken = []
+    foto = None
+    cur_t, cur_x = None, None
+
+    def flush():
+        nonlocal foto, cur_t, cur_x
+        t = (cur_t or "").strip()
+        x = (cur_x or "").strip()
+        if t or x:
+            if "FOTO" in t.upper():
+                foto = x if not foto else (foto + " " + x)
+            else:
+                risiken.append({"t": t, "x": x})
+        cur_t, cur_x = None, None
+
+    for line in (raw or "").splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if s.startswith("•"):
+            flush()
+            body = s[1:].strip()
+            if ":" in body:
+                t, x = body.split(":", 1)
+                cur_t, cur_x = t.strip(), x.strip()
+            else:
+                cur_t, cur_x = "", body
+        elif s.upper().startswith("FALLSTRICKE"):
+            continue  # Ueberschrift, wird im Template fest gerendert
+        elif cur_t is None and cur_x is None:
+            continue  # Streutext vor dem ersten Bullet ignorieren
+        else:
+            cur_x = ((cur_x or "") + " " + s).strip()
+    flush()
+    return risiken, foto
+
+
 # ----------------------------------------------------------------- Routes
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -558,8 +611,10 @@ def projekt_detail(pid):
     ensure_project_checks(db, pid)
     db.commit()
     phases = db.execute("SELECT * FROM phases ORDER BY sort").fetchall()
-    # Checks pro Phase mit Erledigt-Status
+    # Checks pro Phase mit Erledigt-Status + strukturierte Fallstricke-Karten.
+    # Nur die erste unerledigte Phase ist aufgeklappt (Rest: Accordion).
     data = []
+    opened = False
     for ph in phases:
         items = db.execute(
             """SELECT c.*, pc.erledigt, pc.erledigt_am, pc.notiz, pc.id AS pc_id,
@@ -570,7 +625,12 @@ def projekt_detail(pid):
             (pid, pid, ph["id"]),
         ).fetchall()
         done = sum(1 for i in items if i["erledigt"])
-        data.append((ph, items, done))
+        risiken, foto = parse_phase_inhalt(ph["fallstricke"])
+        is_open = (done < len(items)) and not opened
+        if done < len(items):
+            opened = True
+        data.append({"ph": ph, "items": items, "done": done, "total": len(items),
+                     "risiken": risiken, "foto": foto, "open": is_open})
     done, total, pct = project_progress(db, pid)
     fotos_total = db.execute("SELECT COUNT(*) FROM photos WHERE project_id=?", (pid,)).fetchone()[0]
     leit_total = db.execute("SELECT COUNT(*) FROM leitungen WHERE project_id=?", (pid,)).fetchone()[0]
@@ -841,7 +901,12 @@ def anleitung_loeschen(pid, aid):
 def wissen():
     db = get_db()
     phases = db.execute("SELECT * FROM phases ORDER BY sort").fetchall()
-    return render_template("wissen.html", phases=phases)
+    out = []
+    for ph in phases:
+        risiken, foto = parse_phase_inhalt(ph["fallstricke"])
+        n = db.execute("SELECT COUNT(*) FROM checklist WHERE phase_id=?", (ph["id"],)).fetchone()[0]
+        out.append({"ph": ph, "risiken": risiken, "foto": foto, "n": n})
+    return render_template("wissen.html", phases=out)
 
 
 @app.route("/einstellungen", methods=["GET", "POST"])

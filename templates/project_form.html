@@ -10,8 +10,8 @@
 <div><label>Planer / Architekt<input name="planer" value="{{ p['planer'] if p else '' }}"></label></div>
 <div><label>Bauleiter<input name="bauleiter" value="{{ p['bauleiter'] if p else '' }}"></label></div>
 <div><label>Firmen (Gewerke + Kontakt)<input name="firmen" value="{{ p['firmen'] if p else '' }}" placeholder="Rohbau Fa. X Tel …"></label></div>
-<div><label>Baustart<input name="start_datum" value="{{ p['start_datum'] if p else '' }}" placeholder="JJJJ-MM-TT"></label></div>
-<div><label>Fertig geplant<input name="ende_geplant" value="{{ p['ende_geplant'] if p else '' }}" placeholder="JJJJ-MM-TT"></label></div>
+<div><label>Baustart<input type="date" name="start_datum" value="{{ p['start_datum'] if p else '' }}"></label></div>
+<div><label>Fertig geplant<input type="date" name="ende_geplant" value="{{ p['ende_geplant'] if p else '' }}"></label></div>
 <div><label>Budget<input name="budget" value="{{ p['budget'] if p else '' }}" placeholder="z. B. 450000 € + 15 % Puffer"></label></div>
 <div><label>Status<select name="status"><option {{ 'selected' if p and p['status']=='aktiv' }}>aktiv</option><option {{ 'selected' if p and p['status']=='pausiert' }}>pausiert</option><option {{ 'selected' if p and p['status']=='abgeschlossen' }}>abgeschlossen</option></select></label></div>
 </div><label>Notizen / Besonderheiten<textarea name="notizen" placeholder="Grundstück, Baugenehmigung-AZ, Bodengutachten-Ergebnis, Sonderwünsche …">{{ p['notizen'] if p else '' }}</textarea></label>
