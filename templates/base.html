@@ -1,10 +1,25 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{% block title %}Baubegleiter{% endblock %}</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<meta name="theme-color" content="#1c1917">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Baubegleiter">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/icon-32.png') }}"></head>
 <body><header><div class="brand">🏗️ Baubegleiter</div>
 <nav><a href="{{ url_for('index') }}">Projekte</a><a href="{{ url_for('wissen') }}">Wissen & Fallstricke</a>
 {% if session.get('uid') %}<a href="{{ url_for('einstellungen') }}">Einstellungen</a><a href="{{ url_for('logout') }}">Logout ({{ session.get('username') }})</a>{% endif %}</nav></header>
 <main>{% with m=get_flashed_messages(with_categories=true) %}{% for c,t in m %}<div class="flash {{c}}">{{t}}</div>{% endfor %}{% endwith %}
 {% block content %}{% endblock %}</main>
 <footer>Lokal • Keine Cloud • SQLite + Fotos unter <span class="kbd">data/</span> • Backup regelmäßig auf USB sichern</footer>
-<script>window.addEventListener('beforeprint', function(){ document.querySelectorAll('details').forEach(function(d){ d.open = true; }); });</script></body></html>
+<script>
+window.addEventListener('beforeprint', function(){ document.querySelectorAll('details').forEach(function(d){ d.open = true; }); });
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('/sw.js').catch(function(e){ console.log('SW aus (kein Secure Context):', e); });
+  });
+}
+</script></body></html>

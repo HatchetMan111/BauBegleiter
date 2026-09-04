@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Offline — Baubegleiter{% endblock %}{% block content %}
+<div class="card loginwrap"><h2>📴 Offline</h2>
+<p>Keine Verbindung zum Baubegleiter-Server. Was trotzdem geht:</p>
+<ul>
+<li>Zuletzt geöffnete Seiten (aus dem App-Cache)</li>
+<li>Bereits geladene Fotos (werden bis zu 200 Stück zwischengespeichert)</li>
+</ul>
+<p><small class="mut">Tipp: Auf der Baustelle vorher einmal WLAN-mobil die Doku-Übersicht öffnen — dann ist sie offline dabei. Neue Fotos brauchen Verbindung (Upload auf den Server).</small></p>
+<p><a class="btn" href="javascript:location.reload()">🔄 Erneut versuchen</a> <a class="btn sec" href="/">Start</a></p></div>{% endblock %}

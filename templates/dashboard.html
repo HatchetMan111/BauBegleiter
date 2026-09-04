@@ -5,6 +5,7 @@
 <p><small class="mut">{{ p['adresse'] }} • {{ p['bauherr'] }} • <span class="badge st-{{ p['status'] }}">{{ p['status'] }}</span> • {{ d }}/{{ t }} Punkte ({{ pc }} %)</small></p>
 <div class="prog"><div style="width:{{pc}}%"></div></div>
 <p><a class="btn ghost" href="{{ url_for('projekt_detail', pid=p['id']) }}">Öffnen</a>
+<a class="btn sec" href="{{ url_for('doku', pid=p['id']) }}">📋 Doku</a>
 <a class="btn sec" href="{{ url_for('fotos', pid=p['id']) }}">📷 Fotos</a>
 <a class="btn sec" href="{{ url_for('leitungen', pid=p['id']) }}">🔌 Leitungen</a>
 <a class="btn sec" href="{{ url_for('anleitungen', pid=p['id']) }}">📖 Anleitungen</a></p></div>

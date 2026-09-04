@@ -58,6 +58,18 @@ details.phase>summary:hover{background:#fafaf9}
 .notizform{display:flex;gap:8px;margin-top:6px}
 .notizform input{margin:0}.notizform .btn{flex:none}
 .check .btn{margin-top:6px}
+/* ---------- PWA/Doku-Pass: Kamera-Buttons, Thumbs, Report ---------- */
+.checkbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fotomini{display:inline}
+label.cam{cursor:pointer;margin:0}
+label.cam input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.thumb{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#eee}
+.thumbdoc{display:inline-block;background:#f5f5f4;border:1px solid var(--line);border-radius:8px;padding:22px 12px;font-size:13px}
+.doku-step{border-top:1px solid var(--line);padding:10px 0}
+.doku-step:first-of-type{border-top:none}
+.doku-head{display:flex;gap:8px;align-items:baseline}
+.doku-ico{flex:none}.doku-t{font-weight:800}
 /* ---------- Druck (Dokumentation als PDF) ---------- */
 @media print{
   header nav,footer,.actions,.noprint,.notizform,.toc,#wfilter,.btn,form{display:none!important}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% block title %}Doku-Übersicht — {{ p['name'] }}{% endblock %}{% block content %}
+<h2>📋 Baudokumentation — {{ p['name'] }}</h2>
+<p><small class="mut">Stand: {{ now }} • {{ done }}/{{ total }} Schritte ({{ pct }} %) • {{ n_fotos }} Fotos • {{ leit|length }} Leitungen • {{ anl|length }} Anleitungen</small></p>
+<div class="prog big"><div style="width:{{pct}}%"></div></div>
+<p class="actions noprint"><button class="btn" onclick="window.print()">🖨️ Drucken / PDF</button>
+<a class="btn ghost" href="{{ url_for('projekt_detail', pid=p['id']) }}">← Projekt</a>
+<a class="btn ghost" href="{{ url_for('fotos', pid=p['id']) }}">📷 Alle Fotos</a></p>
+<div class="card meta"><b>{{ p['bauherr'] }}</b> • {{ p['adresse'] }}<br>
+Bauweise: {{ p['bauweise'] }} | Planer: {{ p['planer'] }} | Bauleiter: {{ p['bauleiter'] }}<br>
+Firmen: {{ p['firmen'] }} | Start: {{ p['start_datum'] }} | Geplant: {{ p['ende_geplant'] }} | Status: <span class="badge st-{{ p['status'] }}">{{ p['status'] }}</span></div>
+
+<nav class="toc noprint" aria-label="Doku-Sprungmarken">
+  <span class="toc-t">Kapitel:</span>
+  {% for s in sections %}<a href="#dphase-{{ s.ph['id'] }}" class="{% if s.done == s.total %}ok{% endif %}">{{ s.ph['titel'] }} <b>{{ s.done }}/{{ s.total }}</b></a>{% endfor %}
+  <a href="#dleitungen">🔌 Leitungen</a><a href="#danleitungen">📖 Anleitungen</a>
+</nav>
+
+{% for s in sections %}
+<details class="card phase" id="dphase-{{ s.ph['id'] }}" open>
+<summary><span class="ph-titel">{{ s.ph['titel'] }}</span>
+<span class="badge {% if s.done == s.total %}done{% endif %}">{{ s.done }}/{{ s.total }}</span>
+<span class="mini-prog"><span style="width:{{ (s.done / s.total * 100)|round(0) if s.total else 0 }}%"></span></span></summary>
+<div class="ph-body">
+{% for it in s['items'] %}
+<div class="doku-step">
+<div class="doku-head"><span class="doku-ico">{% if it['erledigt'] %}✅{% else %}☐{% endif %}</span>
+<span class="doku-t">{{ it['titel'] }}</span>
+{% if it['pflicht_foto'] %}<span class="pflicht">📷</span>{% endif %}</div>
+{% if it['erledigt_am'] %}<div><small class="mut">Erledigt: {{ it['erledigt_am'] }}</small></div>{% endif %}
+{% if it['notiz'] %}<div class="notiz">📝 {{ it['notiz'] }}</div>{% endif %}
+{% set fotos = s.pmap.get(it['id'], []) %}
+{% if fotos %}<div class="thumbs">
+{% for f in fotos %}
+<a href="{{ url_for('uploads', fname=f['dateiname']) }}">
+{% if f['dateiname'].endswith('.pdf') %}<span class="thumbdoc">📄 {{ f['originalname'] }}</span>
+{% elif f['dateiname'].endswith('.mp4') or f['dateiname'].endswith('.mov') %}<span class="thumbdoc">🎬 {{ f['originalname'] }}</span>
+{% else %}<img loading="lazy" class="thumb" src="{{ url_for('uploads', fname=f['dateiname']) }}" alt="{{ f['beschreibung'] or f['originalname'] }}">{% endif %}
+</a>
+{% endfor %}</div>
+<div><small class="mut">{% for f in fotos %}{{ f['beschreibung'] or f['originalname'] }}{% if f['raum'] %} ({{ f['raum'] }}){% endif %}{% if f['aufgenommen_am'] %} · {{ f['aufgenommen_am'] }}{% endif %}{% if not loop.last %} | {% endif %}{% endfor %}</small></div>
+{% elif it['pflicht_foto'] %}<div><small class="mut">⚠️ Foto-Pflicht — noch kein Foto dokumentiert!</small></div>{% endif %}
+</div>
+{% endfor %}
+{% if s.rest %}
+<h4>Weitere Phasenfotos</h4>
+<div class="thumbs">
+{% for f in s.rest %}
+<a href="{{ url_for('uploads', fname=f['dateiname']) }}">
+{% if f['dateiname'].endswith('.pdf') %}<span class="thumbdoc">📄 {{ f['originalname'] }}</span>
+{% elif f['dateiname'].endswith('.mp4') or f['dateiname'].endswith('.mov') %}<span class="thumbdoc">🎬 {{ f['originalname'] }}</span>
+{% else %}<img loading="lazy" class="thumb" src="{{ url_for('uploads', fname=f['dateiname']) }}" alt="{{ f['beschreibung'] or f['originalname'] }}">{% endif %}
+</a>
+{% endfor %}</div>
+{% endif %}
+</div>
+</details>
+{% endfor %}
+
+<details class="card phase" id="dleitungen" open>
+<summary><span class="ph-titel">🔌 Leitungskataster ({{ leit|length }})</span></summary>
+<div class="ph-body"><table><tr><th>Kategorie</th><th>Leitung</th><th>Lage</th><th>Details</th></tr>
+{% for r in leit %}<tr><td><span class="badge">{{r['kategorie']}}</span></td><td><b>{{r['titel']}}</b></td>
+<td>{{r['raum_wand']}}<br><small>{{r['hoehe_verlauf']}}</small></td><td>{{r['material']}}<br><small>{{r['beschreibung']}}</small></td></tr>
+{% else %}<tr><td colspan="4">Keine Einträge.</td></tr>{% endfor %}</table></div>
+</details>
+
+<details class="card phase" id="danleitungen" open>
+<summary><span class="ph-titel">📖 Wie-was-funktioniert ({{ anl|length }})</span></summary>
+<div class="ph-body">
+{% for r in anl %}<div class="check"><div class="t">{{r['titel']}} <span class="badge">{{r['kategorie']}}</span></div>
+<div style="white-space:pre-wrap">{{r['inhalt']}}</div></div>
+{% else %}<p>Keine Anleitungen.</p>{% endfor %}
+</div>
+</details>
+{% endblock %}

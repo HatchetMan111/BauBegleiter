@@ -3,6 +3,7 @@
 <p><small class="mut">{{ p['adresse'] }} • {{ p['bauherr'] }} • {{ done }}/{{ total }} erledigt ({{ pct }} %) • 📷 {{ fotos_total }} Fotos • 🔌 {{ leit_total }} Leitungen</small></p>
 <div class="prog big"><div style="width:{{pct}}%"></div></div>
 <p class="actions"><a class="btn ghost" href="{{ url_for('fotos', pid=p['id']) }}">📷 Fotodoku</a>
+<a class="btn ghost" href="{{ url_for('doku', pid=p['id']) }}">📋 Doku-Übersicht</a>
 <a class="btn ghost" href="{{ url_for('leitungen', pid=p['id']) }}">🔌 Leitungskataster</a>
 <a class="btn ghost" href="{{ url_for('anleitungen', pid=p['id']) }}">📖 Wie-was-funktioniert</a>
 <a class="btn sec" href="{{ url_for('projekt_edit', pid=p['id']) }}">✏️ Stammdaten</a></p>
@@ -42,8 +43,13 @@ Notizen: {{ p['notizen'] }}</div>
 <div class="t">{% if it['pflicht_foto'] %}<span class="pflicht">📷 FOTO-PFLICHT</span> {% endif %}{{ it['titel'] }}</div>
 <div><small>{{ it['detail'] }}</small></div>
 {% if it['notiz'] %}<div class="notiz">📝 {{ it['notiz'] }}{% if it['erledigt_am'] %} <small class="mut">({{ it['erledigt_am'] }})</small>{% endif %}</div>{% endif %}
-<div><small class="mut">📷 {{ it['fotos'] }} Foto(s)</small></div>
+<div><a href="{{ url_for('fotos', pid=p['id'], check=it['id']) }}"><small>📷 {{ it['fotos'] }} Foto(s) — ansehen</small></a></div>
+<div class="checkbtns">
 <form method="post" action="{{ url_for('check_toggle', pid=p['id'], cid=it['id']) }}" style="display:inline"><button class="btn {% if not it['erledigt'] %}sec{% endif %}" type="submit">{% if it['erledigt'] %}✅ Erledigt — zurücknehmen{% else %}☐ Als erledigt markieren{% endif %}</button></form>
+<form class="fotomini" method="post" enctype="multipart/form-data" action="{{ url_for('check_foto', pid=p['id'], cid=it['id']) }}">
+<label class="btn ghost cam" title="Direkt am Bauschritt fotografieren (Handy: Kamera öffnet sich)">📷 Foto<input type="file" name="foto" accept="image/*" capture="environment" hidden onchange="this.form.submit()"></label>
+</form>
+</div>
 <form method="post" action="{{ url_for('check_notiz', pid=p['id'], cid=it['id']) }}" class="notizform"><input name="notiz" placeholder="Notiz / Maß / Mangel …" value="{{ it['notiz'] or '' }}"><button class="btn ghost" type="submit">Notiz speichern</button></form>
 </div>{% endfor %}
 </div>

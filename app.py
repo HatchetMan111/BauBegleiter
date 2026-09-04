@@ -734,6 +734,37 @@ def _save_upload(file_storage):
     return fname
 
 
+@app.route("/projekt/<int:pid>/check/<int:cid>/foto", methods=["POST"])
+@login_required
+def check_foto(pid, cid):
+    """Direkt-Foto zu einem Bauschritt (Handy-Kamera via capture-Attribut).
+    Verknuepft Foto mit Phase + Checklistenpunkt."""
+    try:
+        db = get_db()
+        row = db.execute("SELECT phase_id FROM checklist WHERE id=?", (cid,)).fetchone()
+        if not row:
+            abort(404)
+        f = request.files.get("foto")
+        if not f or not f.filename:
+            flash("Kein Foto gewählt.", "err")
+        else:
+            fname = _save_upload(f)
+            db.execute(
+                """INSERT INTO photos(project_id,phase_id,checklist_id,dateiname,
+                   originalname,beschreibung,raum,aufgenommen_am)
+                   VALUES(?,?,?,?,?,?,?,?)""",
+                (pid, row["phase_id"], cid, fname, f.filename,
+                 request.form.get("beschreibung", ""), request.form.get("raum", ""),
+                 datetime.now().strftime("%Y-%m-%d %H:%M")),
+            )
+            db.commit()
+            flash("Foto zum Schritt gespeichert.", "ok")
+    except Exception:
+        traceback.print_exc()
+        flash("Upload-Fehler (komplette Kette):\n" + traceback.format_exc(), "err")
+    return redirect(url_for("projekt_detail", pid=pid) + f"#c{cid}")
+
+
 @app.route("/projekt/<int:pid>/fotos", methods=["GET", "POST"])
 @login_required
 def fotos(pid):
@@ -765,6 +796,7 @@ def fotos(pid):
         return redirect(url_for("fotos", pid=pid))
     q = request.args.get("q", "").strip()
     phase_filter = request.args.get("phase", "")
+    check_filter = request.args.get("check", "")
     sql = """SELECT ph.*, p.titel AS phasentitel, c.titel AS checktitel
              FROM photos ph LEFT JOIN phases p ON p.id=ph.phase_id
              LEFT JOIN checklist c ON c.id=ph.checklist_id
@@ -772,15 +804,72 @@ def fotos(pid):
     args = [pid]
     if phase_filter:
         sql += " AND ph.phase_id=?"; args.append(phase_filter)
+    if check_filter:
+        sql += " AND ph.checklist_id=?"; args.append(check_filter)
     if q:
         sql += " AND (ph.beschreibung LIKE ? OR ph.raum LIKE ? OR ph.originalname LIKE ?)"
         args += [f"%{q}%"] * 3
     sql += " ORDER BY ph.id DESC"
     rows = db.execute(sql, args).fetchall()
+    checktitel = None
+    if check_filter:
+        r = db.execute("SELECT titel FROM checklist WHERE id=?", (check_filter,)).fetchone()
+        checktitel = r["titel"] if r else check_filter
     phases = db.execute("SELECT * FROM phases ORDER BY sort").fetchall()
     checks = db.execute("SELECT * FROM checklist ORDER BY phase_id, sort").fetchall()
     return render_template("fotos.html", p=p, rows=rows, phases=phases,
-                           checks=checks, q=q, phase_filter=phase_filter)
+                           checks=checks, q=q, phase_filter=phase_filter,
+                           check_filter=check_filter, checktitel=checktitel)
+
+
+@app.route("/projekt/<int:pid>/doku")
+@login_required
+def doku(pid):
+    """Doku-Übersicht: gesamte Baudokumentation Schritt für Schritt —
+    jede Phase mit Status, Notizen und Fotos, danach Leitungen + Anleitungen.
+    Druckbar (Drucken -> PDF)."""
+    db = get_db()
+    p = db.execute("SELECT * FROM projects WHERE id=?", (pid,)).fetchone()
+    if not p:
+        abort(404)
+    ensure_project_checks(db, pid)
+    db.commit()
+    phases = db.execute("SELECT * FROM phases ORDER BY sort").fetchall()
+    sections = []
+    n_fotos = db.execute("SELECT COUNT(*) FROM photos WHERE project_id=?", (pid,)).fetchone()[0]
+    for ph in phases:
+        items = db.execute(
+            """SELECT c.id, c.titel, c.detail, c.pflicht_foto, pc.erledigt,
+                      pc.erledigt_am, pc.notiz
+               FROM checklist c LEFT JOIN project_checks pc
+                 ON pc.checklist_id=c.id AND pc.project_id=?
+               WHERE c.phase_id=? ORDER BY c.sort""",
+            (pid, ph["id"])).fetchall()
+        ids = [i["id"] for i in items]
+        pmap = {}
+        if ids:
+            qmarks = ",".join("?" * len(ids))
+            for r in db.execute(
+                    f"SELECT * FROM photos WHERE project_id=? AND checklist_id IN ({qmarks})"
+                    f" ORDER BY aufgenommen_am, id", (pid, *ids)).fetchall():
+                pmap.setdefault(r["checklist_id"], []).append(r)
+            rest = db.execute(
+                f"""SELECT * FROM photos WHERE project_id=? AND phase_id=?
+                    AND (checklist_id IS NULL OR checklist_id NOT IN ({qmarks}))
+                    ORDER BY aufgenommen_am, id""",
+                (pid, ph["id"], *ids)).fetchall()
+        else:
+            rest = []
+        done = sum(1 for i in items if i["erledigt"])
+        risiken, foto = parse_phase_inhalt(ph["fallstricke"])
+        sections.append({"ph": ph, "items": items, "done": done, "total": len(items),
+                         "pmap": pmap, "rest": rest, "risiken": risiken, "foto": foto})
+    done, total, pct = project_progress(db, pid)
+    leit = db.execute("SELECT * FROM leitungen WHERE project_id=? ORDER BY kategorie, id", (pid,)).fetchall()
+    anl = db.execute("SELECT * FROM anleitungen WHERE project_id=? ORDER BY kategorie, id", (pid,)).fetchall()
+    return render_template("doku.html", p=p, sections=sections, done=done, total=total,
+                           pct=pct, n_fotos=n_fotos, leit=leit, anl=anl,
+                           now=datetime.now().strftime("%d.%m.%Y %H:%M"))
 
 
 @app.route("/uploads/<path:fname>")
@@ -961,6 +1050,20 @@ def backup():
 @app.route("/health")
 def health():
     return {"status": "ok", "app": APP_NAME}, 200
+
+
+@app.route("/sw.js")
+def sw():
+    """Service Worker an der Scope-Wurzel (sonst gilt Scope /static/)."""
+    resp = send_from_directory(os.path.join(BASE_DIR, "static"), "sw.js")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.route("/offline")
+def offline():
+    return render_template("offline.html")
 
 
 @app.errorhandler(500)

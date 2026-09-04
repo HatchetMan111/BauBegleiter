@@ -91,6 +91,14 @@ python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
 - Voll-Backup: zusätzlich `data/uploads/` sichern (Fotos!) + Backup auf USB/NAS
 - Test: Reboot des LXC → `systemctl is-active baubegleiter` + Web-UI wieder erreichbar
 
+## 📱 PWA & Handy (Foto direkt am Bauschritt)
+
+- **Zum Homescreen:** im Handy-Browser `http://[LXC-IP]:8090` öffnen → „Zum Startbildschirm hinzufügen" (Android/Chrome, iPhone/Safari) → eigenes Icon, Vollbild (`standalone`).
+- **Direkt fotografieren:** In der Projektansicht hat jeder Checklisten-Punkt einen **📷 Foto**-Knopf — auf dem Handy öffnet sich sofort die Kamera (Rückkamera), das Bild landet automatisch beim richtigen Schritt + Phase. Alternativ auf der 📷-Fotoseite.
+- **📋 Doku-Übersicht:** pro Projekt kompletter Schritt-für-Schritt-Report (Status, Notizen, Fotos, Leitungen, Anleitungen) — per Druck-Button als PDF für Abnahme/Archiv.
+- **Offline:** App-Shell + bereits geladene Fotos werden gecacht (Service Worker). Hinweis: Voll-Offline + Install-Prompt brauchen Secure Context (`localhost`/HTTPS) — im reinen `http://`-LAN läuft die App ganz normal weiter, nur ohne Offline-Cache.
+- **Vor der Baustelle:** einmal mit Empfang die Doku-Übersicht öffnen, dann ist sie unterwegs dabei.
+
 ## Struktur
 
 ```
