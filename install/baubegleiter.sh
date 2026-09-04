@@ -169,13 +169,38 @@ fi
 msg_ok "Template: $TEMPLATE_VOL"
 
 # ----------------------------- Container erstellen (idempotent) --------------
-# WICHTIG: 'dhcp' ist KEIN gueltiges net0-Attribut — bei dhcp ip= weglassen!
-NET0="name=eth0,bridge=${BRIDGE}"
+# WICHTIG: Ohne explizites ip= konfiguriert PVE KEIN DHCP im Gast (eth0 bleibt
+# DOWN) — daher immer ip=dhcp bzw. die statische ip=.../gw=... setzen!
+NET0="name=eth0,bridge=${BRIDGE},ip=dhcp"
 if [[ -n "$IPCONFIG" && "$IPCONFIG" != "dhcp" && "$IPCONFIG" != "none" ]]; then
-  NET0="${NET0},${IPCONFIG}"
+  NET0="name=eth0,bridge=${BRIDGE},${IPCONFIG}"
 fi
+# Repariert net0 ohne ip= an bestehenden Containern (bridge/hwaddr bleiben).
+repair_net0() {
+  local cur bridge hw fixed
+  cur="$(pct config "$CTID" | grep -E '^net0:' | sed 's/^net0: //' || true)"
+  bridge="$(echo ",${cur}," | sed -n 's/.*,bridge=\([^,]*\).*/\1/p')"
+  hw="$(echo ",${cur}," | sed -n 's/.*,hwaddr=\([^,]*\).*/\1/p')"
+  [[ -z "$bridge" ]] && bridge="$BRIDGE"
+  fixed="name=eth0,bridge=${bridge}"
+  [[ -n "$hw" ]] && fixed="${fixed},hwaddr=${hw}"
+  if [[ -n "$IPCONFIG" && "$IPCONFIG" != "dhcp" && "$IPCONFIG" != "none" ]]; then
+    fixed="${fixed},${IPCONFIG}"
+  else
+    fixed="${fixed},ip=dhcp"
+  fi
+  msg_warn "net0 ohne ip= erkannt (aktuell: $cur) — repariere: $fixed"
+  pct stop "$CTID" 2>/dev/null || true
+  sleep 2
+  pct set "$CTID" --net0 "$fixed"
+  pct start "$CTID"
+}
 if pct status "$CTID" >/dev/null 2>&1; then
   msg_warn "Container $CTID existiert bereits — Update-Pfad (kein Neuaufbau)."
+  CUR_NET0="$(pct config "$CTID" | grep -E '^net0:' || true)"
+  if [[ "$CUR_NET0" != *"ip="* ]]; then
+    repair_net0
+  fi
 else
   msg_info "Erstelle LXC $CTID ($CT_HOSTNAME) aus $TEMPLATE_VOL ..."
   pct create "$CTID" "$TEMPLATE_VOL" \
@@ -194,23 +219,48 @@ if [[ "$(pct status "$CTID" | awk '{print $2}')" != "running" ]]; then
 fi
 msg_ok "Container laeuft: $(pct status "$CTID")"
 
+wait_for_ip() { # $1 = Sekunden; 0 bei IP, 1 bei Timeout
+  local deadline=$((SECONDS+$1))
+  while (( SECONDS < deadline )); do
+    if pct exec "$CTID" -- ip -4 addr show eth0 2>/dev/null | grep -q 'inet '; then
+      return 0
+    fi
+    sleep 3
+  done
+  return 1
+}
 msg_info "Warte auf IP-Adresse (eth0) im Container ..."
-deadline=$((SECONDS+60))
-while (( SECONDS < deadline )); do
-  pct exec "$CTID" -- ip -4 addr show eth0 2>/dev/null | grep -q 'inet ' && break
-  sleep 2
-done
+if ! wait_for_ip 60; then
+  msg_warn "Keine IP nach 60s — starte Container einmal neu ..."
+  pct stop "$CTID" 2>/dev/null || true
+  sleep 3
+  pct start "$CTID"
+  if ! wait_for_ip 60; then
+    echo "" >&2
+    echo "FEHLER: Container bekommt keine IP auf $BRIDGE." >&2
+    echo "Pruefen: DHCP-Server/Router auf $BRIDGE aktiv? Ggf. statisch setzen:" >&2
+    echo "  IPCONFIG=\"ip=192.168.178.50/24,gw=192.168.178.1\" bash -c \"\$(wget -qLO - $RAW_URL)\"" >&2
+    pct exec "$CTID" -- ip addr >&2 || true
+    exit 1
+  fi
+fi
 pct exec "$CTID" -- ip -4 addr show eth0 || true
-msg_info "Warte auf DNS/Aufloesung (max ~90s, DHCP kann langsam sein) ..."
+msg_info "Pruefe DNS-Aufloesung (Pflicht, max 60s) ..."
 NET_READY=0
-deadline=$((SECONDS+90))
+deadline=$((SECONDS+60))
 while (( SECONDS < deadline )); do
   if pct exec "$CTID" -- getent hosts deb.debian.org >/dev/null 2>&1; then NET_READY=1; break; fi
   sleep 3
 done
 if [[ "$NET_READY" != "1" ]]; then
-  msg_warn "DNS-Test fehlgeschlagen — versuche trotzdem weiter (Logs bei Fehler in der Kette)."
+  echo "" >&2
+  echo "FEHLER: Keine DNS-Aufloesung im Container (IP ist da, DNS nicht)." >&2
+  pct exec "$CTID" -- ip route >&2 || true
+  pct exec "$CTID" -- cat /etc/resolv.conf >&2 || true
+  pct exec "$CTID" -- cat /etc/network/interfaces >&2 || true
+  exit 1
 fi
+msg_ok "Netzwerk + DNS bereit."
 
 # ----------------------------- App im Container installieren -----------------
 msg_info "Installiere Abhaengigkeiten im Container (python3, venv, git, sqlite3, curl) ..."
