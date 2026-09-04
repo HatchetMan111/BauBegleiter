@@ -168,7 +168,8 @@ done
 pct exec "$CTID" -- ip -4 addr show eth0 || true
 msg_info "Warte auf DNS/Aufloesung (max ~90s, DHCP kann langsam sein) ..."
 NET_READY=0
-for i in $(seq 1 30); do
+deadline=$((SECONDS+90))
+while (( SECONDS < deadline )); do
   if pct exec "$CTID" -- getent hosts deb.debian.org >/dev/null 2>&1; then NET_READY=1; break; fi
   sleep 3
 done
