@@ -1,5 +1,5 @@
 :root{--bg:#f4f1ea;--card:#fff;--ink:#1f2937;--mut:#6b7280;--acc:#b45309;--acc2:#92400e;--ok:#15803d;--err:#b91c1c;--line:#e5e0d5}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip}
 a{color:var(--acc2)}header{background:#1c1917;color:#fafaf9;padding:12px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 header a{color:#fbbf24;text-decoration:none;font-weight:600}header .brand{font-size:20px;font-weight:800}
 nav{display:flex;gap:12px;flex-wrap:wrap;font-size:14px}
@@ -31,16 +31,24 @@ h4{margin:18px 0 8px;font-size:16px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .prog.big{height:18px}
 details.phase{padding:0}
-details.phase>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:14px 16px;font-weight:800;font-size:17px}
+details.phase>summary{list-style:none;cursor:pointer;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding:14px 16px;font-weight:800;font-size:16px;row-gap:8px}
 details.phase>summary::-webkit-details-marker{display:none}
 details.phase>summary::before{content:"▸";color:var(--acc);font-size:18px;flex:none}
 details.phase[open]>summary::before{content:"▾"}
 details.phase>summary:hover{background:#fafaf9}
-.ph-titel{flex:1}
-.mini-prog{flex:none;width:110px;height:10px;background:#e7e5e4;border-radius:6px;overflow:hidden}
+details.phase>summary .badge{flex:none}
+.ph-titel{flex:1 1 100%;min-width:0;overflow-wrap:break-word}
+.mini-prog{flex:1 1 60px;min-width:60px;height:10px;background:#e7e5e4;border-radius:6px;overflow:hidden}
 .mini-prog>span{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#b45309)}
+@media(min-width:801px){
+  details.phase>summary{font-size:17px;flex-wrap:nowrap}
+  .ph-titel{flex:1 1 auto}
+  .mini-prog{flex:none;width:110px}
+  .toc{position:sticky;top:0}
+  html{scroll-padding-top:170px}
+}
 .ph-body{padding:0 16px 16px}
-.toc{position:sticky;top:0;z-index:5;background:#1c1917;border-radius:10px;padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.toc{background:#1c1917;border-radius:10px;padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0;z-index:5}
 .toc-t{color:#fbbf24;font-weight:800;font-size:13px}
 .toc a{color:#e7e5e4;text-decoration:none;font-size:12.5px;background:#292524;border:1px solid #44403c;border-radius:8px;padding:5px 9px}
 .toc a:hover{border-color:#fbbf24}
@@ -54,15 +62,18 @@ details.phase>summary:hover{background:#fafaf9}
 .risiko-x{font-size:13.5px;line-height:1.5;color:#44403c}
 .fotobox{background:#eff6ff;border:1px solid #93c5fd;border-left:5px solid #2563eb;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
 .meta{font-size:14px;line-height:1.7}
-.notiz{background:#f5f5f4;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:14px}
-.notizform{display:flex;gap:8px;margin-top:6px}
-.notizform input{margin:0}.notizform .btn{flex:none}
+.notiz{background:#f5f5f4;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:14px;overflow-wrap:break-word}
+.notizform{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.notizform input{margin:0;flex:1 1 200px;min-width:0}.notizform .btn{flex:none}
 .check .btn{margin-top:6px}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.tablewrap>table{min-width:540px}
+td,.risiko-x,.notiz,.doku-t{overflow-wrap:break-word}
 /* ---------- PWA/Doku-Pass: Kamera-Buttons, Thumbs, Report ---------- */
 .checkbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .fotomini{display:inline}
-label.cam{cursor:pointer;margin:0}
-label.cam input{position:absolute;opacity:0;width:1px;height:1px}
+label.cam{cursor:pointer;margin:0;position:relative;overflow:hidden}
+.camfile{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
 .thumb{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#eee}
 .thumbdoc{display:inline-block;background:#f5f5f4;border:1px solid var(--line);border-radius:8px;padding:22px 12px;font-size:13px}
@@ -70,6 +81,9 @@ label.cam input{position:absolute;opacity:0;width:1px;height:1px}
 .doku-step:first-of-type{border-top:none}
 .doku-head{display:flex;gap:8px;align-items:baseline}
 .doku-ico{flex:none}.doku-t{font-weight:800}
+@media(max-width:800px){
+  .toc a{font-size:12px;padding:4px 8px}
+}
 /* ---------- Druck (Dokumentation als PDF) ---------- */
 @media print{
   header nav,footer,.actions,.noprint,.notizform,.toc,#wfilter,.btn,form{display:none!important}

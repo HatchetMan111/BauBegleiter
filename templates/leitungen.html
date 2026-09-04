@@ -10,9 +10,9 @@
 <div><label>Foto-Verweis<input name="beschreibung" placeholder="z. B. Foto Nr./Datum, Tiefe 80 cm, Absperrung hinter Revisionsklappe"></label></div>
 </div><button class="btn" type="submit">Eintragen</button></form></div>
 <div class="card"><form method="get"><input name="q" value="{{q}}" placeholder="Suchen: Küche, DN100, CAT7 …"><button class="btn sec" type="submit">Suchen</button></form></div>
-<div class="card"><table><tr><th>Kategorie</th><th>Leitung</th><th>Lage</th><th>Details</th><th></th></tr>
+<div class="card"><div class="tablewrap"><table><tr><th>Kategorie</th><th>Leitung</th><th>Lage</th><th>Details</th><th></th></tr>
 {% for r in rows %}<tr><td><span class="badge">{{r['kategorie']}}</span></td><td><b>{{r['titel']}}</b><br><small class="mut">{{r['erstellt_am']}}</small></td>
 <td>{{r['raum_wand']}}<br><small>{{r['hoehe_verlauf']}}</small></td><td>{{r['material']}}<br><small>{{r['beschreibung']}}</small></td>
 <td><form method="post" action="{{ url_for('leitung_loeschen', pid=p['id'], lid=r['id']) }}" onsubmit="return confirm('Löschen?')"><button class="btn danger" type="submit">✕</button></form></td></tr>
-{% else %}<tr><td colspan="5">Noch keine Einträge.</td></tr>{% endfor %}</table></div>
+{% else %}<tr><td colspan="5">Noch keine Einträge.</td></tr>{% endfor %}</table></div></div>
 <p><a class="btn sec" href="{{ url_for('projekt_detail', pid=p['id']) }}">← Zurück</a></p>{% endblock %}

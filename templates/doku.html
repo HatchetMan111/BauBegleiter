@@ -58,10 +58,10 @@ Firmen: {{ p['firmen'] }} | Start: {{ p['start_datum'] }} | Geplant: {{ p['ende_
 
 <details class="card phase" id="dleitungen" open>
 <summary><span class="ph-titel">🔌 Leitungskataster ({{ leit|length }})</span></summary>
-<div class="ph-body"><table><tr><th>Kategorie</th><th>Leitung</th><th>Lage</th><th>Details</th></tr>
+<div class="ph-body"><div class="tablewrap"><table><tr><th>Kategorie</th><th>Leitung</th><th>Lage</th><th>Details</th></tr>
 {% for r in leit %}<tr><td><span class="badge">{{r['kategorie']}}</span></td><td><b>{{r['titel']}}</b></td>
 <td>{{r['raum_wand']}}<br><small>{{r['hoehe_verlauf']}}</small></td><td>{{r['material']}}<br><small>{{r['beschreibung']}}</small></td></tr>
-{% else %}<tr><td colspan="4">Keine Einträge.</td></tr>{% endfor %}</table></div>
+{% else %}<tr><td colspan="4">Keine Einträge.</td></tr>{% endfor %}</table></div></div>
 </details>
 
 <details class="card phase" id="danleitungen" open>

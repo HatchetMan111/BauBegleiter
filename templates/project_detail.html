@@ -47,7 +47,7 @@ Notizen: {{ p['notizen'] }}</div>
 <div class="checkbtns">
 <form method="post" action="{{ url_for('check_toggle', pid=p['id'], cid=it['id']) }}" style="display:inline"><button class="btn {% if not it['erledigt'] %}sec{% endif %}" type="submit">{% if it['erledigt'] %}✅ Erledigt — zurücknehmen{% else %}☐ Als erledigt markieren{% endif %}</button></form>
 <form class="fotomini" method="post" enctype="multipart/form-data" action="{{ url_for('check_foto', pid=p['id'], cid=it['id']) }}">
-<label class="btn ghost cam" title="Direkt am Bauschritt fotografieren (Handy: Kamera öffnet sich)">📷 Foto<input type="file" name="foto" accept="image/*" capture="environment" hidden onchange="this.form.submit()"></label>
+<label class="btn ghost cam" title="Direkt am Bauschritt fotografieren (Handy: Kamera öffnet sich)">📷 Foto<input class="camfile" type="file" name="foto" accept="image/*" capture="environment" onchange="this.form.submit()"></label>
 </form>
 </div>
 <form method="post" action="{{ url_for('check_notiz', pid=p['id'], cid=it['id']) }}" class="notizform"><input name="notiz" placeholder="Notiz / Maß / Mangel …" value="{{ it['notiz'] or '' }}"><button class="btn ghost" type="submit">Notiz speichern</button></form>
