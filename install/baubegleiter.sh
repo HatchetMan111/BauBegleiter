@@ -20,7 +20,7 @@ SERVICE_NAME="baubegleiter"
 PORT="8090"
 
 CTID="${CTID:-}"            # leer = naechste freie ID ab 120
-HOSTNAME="${HOSTNAME:-baubegleiter}"
+CT_HOSTNAME="${CT_HOSTNAME:-baubegleiter}"  # NICHT $HOSTNAME (das ist der Node-Name!)
 CPU="${CPU:-2}"
 RAM="${RAM:-2048}"          # MiB
 DISK="${DISK:-8}"           # GB
@@ -103,35 +103,70 @@ next_free_ctid() {
   echo "$id"
 }
 if [[ -z "$CTID" ]]; then CTID="$(next_free_ctid)"; fi
-msg_info "CT-ID: $CTID | Hostname: $HOSTNAME | CPU: $CPU | RAM: ${RAM}MB | Disk: ${DISK}GB | Net: $BRIDGE ($IPCONFIG)"
+msg_info "CT-ID: $CTID | Hostname: $CT_HOSTNAME | CPU: $CPU | RAM: ${RAM}MB | Disk: ${DISK}GB | Net: $BRIDGE ($IPCONFIG)"
 
-# ----------------------------- Template (idempotent, Auto-Fallback) ---------
-find_local_template() {
-  pveam list "$TEMPLATE_STORAGE" 2>/dev/null | awk '{print $NF}' \
-    | grep -E 'debian-12-standard_.*_amd64\.tar\.(zst|gz|xz)$' | sort -V | tail -n1 | sed 's#^vztmpl/##'
+# ----------------------------- Template (robust, mehrstufig) -----------------
+# Stufe 1: pvesm list -> stabile Volid-Spalte (1. Spalte, z. B. local:vztmpl/...)
+list_local_template_vols() {
+  pvesm list "$TEMPLATE_STORAGE" --content vztmpl 2>/dev/null \
+    | awk 'NR>1 && $1 ~ /:vztmpl\// {print $1}' \
+    | grep -E 'debian-12-standard_.*_amd64\.tar\.(zst|gz|xz)$' | sort -V
 }
-find_avail_template() {
-  pveam available 2>/dev/null | awk '{print $2}' \
-    | grep -E 'debian-12-standard_.*_amd64\.tar\.(zst|gz|xz)$' | sort -V | tail -n1
+# Stufe 2: Dateisystem direkt (Standard-Cache + gemountete Storages)
+list_cache_files() {
+  local d
+  for d in /var/lib/vz/template/cache /mnt/pve/*/template/cache; do
+    [[ -d "$d" ]] || continue
+    ls "$d"/debian-12-standard_*_amd64.tar.* 2>/dev/null || true
+  done | sort -V | uniq
 }
+pick_newest() { sort -V | tail -n1; }
+
 msg_info "Aktualisiere Template-Liste (pveam update) ..."
 pveam update
-TPL_LOCAL="$(find_local_template || true)"
-if [[ -z "$TPL_LOCAL" ]]; then
-  AVAIL="$(find_avail_template || true)"
+
+TEMPLATE_VOL="$(list_local_template_vols | pick_newest || true)"
+if [[ -z "$TEMPLATE_VOL" ]]; then
+  # pvesm fand nichts, aber Datei liegt im Cache (passierte real: Download sagte
+  # "file already") -> Volid aus Dateiname bauen
+  NEWEST_FILE="$(list_cache_files | pick_newest || true)"
+  if [[ -n "$NEWEST_FILE" ]]; then
+    msg_warn "pvesm list leer, aber Cache-Datei existiert: $NEWEST_FILE"
+    TEMPLATE_VOL="${TEMPLATE_STORAGE}:vztmpl/$(basename "$NEWEST_FILE")"
+  fi
+fi
+if [[ -z "$TEMPLATE_VOL" ]]; then
+  # Stufe 3: Download (exaktes Template bevorzugt, sonst neuestes verfuegbares)
   TO_DL="$TEMPLATE"
-  if [[ -n "$AVAIL" ]] && ! pveam available 2>/dev/null | awk '{print $2}' | grep -qx "$TEMPLATE"; then
-    msg_warn "Template '$TEMPLATE' nicht verfuegbar — nutze neuestes verfuegbares: $AVAIL"
-    TO_DL="$AVAIL"
+  if ! pveam available 2>/dev/null | awk '{print $2}' | grep -qx "$TEMPLATE"; then
+    AVAIL="$(pveam available 2>/dev/null | awk '{print $2}' | grep -E 'debian-12-standard_.*_amd64\.tar\.(zst|gz|xz)$' | sort -V | tail -n1 || true)"
+    if [[ -n "$AVAIL" ]]; then
+      msg_warn "Template '$TEMPLATE' nicht verfuegbar — nutze: $AVAIL"
+      TO_DL="$AVAIL"
+    fi
   fi
   msg_info "Lade Template $TO_DL nach $TEMPLATE_STORAGE ..."
   pveam download "$TEMPLATE_STORAGE" "$TO_DL"
-  TPL_LOCAL="$(find_local_template || true)"
-  [[ -n "$TPL_LOCAL" ]] || { echo "FEHLER: Template-Download fehlgeschlagen." >&2; exit 1; }
-else
-  msg_ok "Template bereits vorhanden: $TPL_LOCAL"
+  TEMPLATE_VOL="$(list_local_template_vols | pick_newest || true)"
+  if [[ -z "$TEMPLATE_VOL" ]]; then
+    NEWEST_FILE="$(list_cache_files | pick_newest || true)"
+    if [[ -n "$NEWEST_FILE" ]]; then
+      TEMPLATE_VOL="${TEMPLATE_STORAGE}:vztmpl/$(basename "$NEWEST_FILE")"
+    fi
+  fi
 fi
-TEMPLATE_VOL="${TEMPLATE_STORAGE}:vztmpl/${TPL_LOCAL}"
+if [[ -z "$TEMPLATE_VOL" ]]; then
+  echo "" >&2
+  echo "FEHLER: Kein Debian-12-Template in Storage '$TEMPLATE_STORAGE' gefunden." >&2
+  echo "--- pvesm list $TEMPLATE_STORAGE --content vztmpl (roh) ---" >&2
+  pvesm list "$TEMPLATE_STORAGE" --content vztmpl >&2 || true
+  echo "--- pveam list $TEMPLATE_STORAGE (roh) ---" >&2
+  pveam list "$TEMPLATE_STORAGE" >&2 || true
+  echo "--- Cache-Verzeichnisse (roh) ---" >&2
+  ls -la /var/lib/vz/template/cache/ >&2 || true
+  exit 1
+fi
+msg_ok "Template: $TEMPLATE_VOL"
 
 # ----------------------------- Container erstellen (idempotent) --------------
 # WICHTIG: 'dhcp' ist KEIN gueltiges net0-Attribut — bei dhcp ip= weglassen!
@@ -142,9 +177,9 @@ fi
 if pct status "$CTID" >/dev/null 2>&1; then
   msg_warn "Container $CTID existiert bereits — Update-Pfad (kein Neuaufbau)."
 else
-  msg_info "Erstelle LXC $CTID aus $TEMPLATE_VOL ..."
+  msg_info "Erstelle LXC $CTID ($CT_HOSTNAME) aus $TEMPLATE_VOL ..."
   pct create "$CTID" "$TEMPLATE_VOL" \
-    --hostname "$HOSTNAME" \
+    --hostname "$CT_HOSTNAME" \
     --cores "$CPU" --memory "$RAM" --swap 512 \
     --rootfs "${STORAGE}:${DISK}" \
     --net0 "$NET0" \
@@ -238,7 +273,7 @@ CT_IP="$(pct exec "$CTID" -- bash -c "hostname -I 2>/dev/null | awk '{print \$1}
 echo ""
 echo "==================== FERTIG ===================="
 echo "App          : BauBegleiter"
-echo "Container    : $CTID ($HOSTNAME), onboot=1 (reboot-sicher)"
+echo "Container    : $CTID ($CT_HOSTNAME), onboot=1 (reboot-sicher)"
 echo "Container-IP : ${CT_IP:-<siehe pct exec>}"
 echo "Web-UI       : http://${CT_IP:-<CT-IP>}:${PORT}"
 echo "Login        : admin / admin  (bitte in Einstellungen aendern!)"

@@ -33,8 +33,10 @@ Der Installer (Community-Scripts-konform, `set -euo pipefail`, idempotent):
 Umgebung übersteuerbar, z. B.:
 
 ```bash
-CTID=150 CPU=2 RAM=2048 DISK=10 IP="ip=192.168.1.50/24,gw=192.168.1.1" bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
+CTID=150 CT_HOSTNAME=baubegleiter CPU=2 RAM=2048 DISK=10 IPCONFIG="ip=192.168.1.50/24,gw=192.168.1.1" bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
 ```
+
+(`IP=` geht als Alias für `IPCONFIG`; storages/template werden automatisch erkannt.)
 
 ## Erwartete Ausgabe
 
