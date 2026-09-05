@@ -1,7 +1,7 @@
 /* Baubegleiter Service Worker — App-Shell + Fotos offline verfügbar machen.
    Hinweis: braucht Secure Context (localhost/HTTPS). Auf http://<LAN-IP> ist
    navigator.serviceWorker nicht vorhanden — die App läuft dann normal weiter. */
-const V = "baubegleiter-v2";
+const V = "baubegleiter-v3";
 const IMG = V + "-img";
 const CORE = [
   "/static/style.css",

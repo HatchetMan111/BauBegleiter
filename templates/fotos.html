@@ -27,8 +27,37 @@
 <div class="gallery">{% for r in rows %}<div class="card">
 {% if r['dateiname'].endswith('.pdf') %}<a href="{{ url_for('uploads', fname=r['dateiname']) }}">📄 {{ r['originalname'] }}</a>
 {% elif r['dateiname'].endswith('.mp4') or r['dateiname'].endswith('.mov') %}<video controls preload="none" src="{{ url_for('uploads', fname=r['dateiname']) }}"></video>
-{% else %}<a href="{{ url_for('uploads', fname=r['dateiname']) }}"><img loading="lazy" src="{{ url_for('uploads', fname=r['dateiname']) }}"></a>{% endif %}
+{% else %}<a href="{{ url_for('uploads', fname=r['dateiname']) }}"><img loading="lazy" class="zoomable" style="cursor:zoom-in" src="{{ url_for('uploads', fname=r['dateiname']) }}" alt="{{ r['beschreibung'] or r['originalname'] }}" data-cap="{{ r['beschreibung'] or r['originalname'] }}{% if r['raum'] %} ({{ r['raum'] }}){% endif %}" onclick="LB.open(this);return false;"></a>{% endif %}
 <div><b>{{ r['beschreibung'] or r['originalname'] }}</b><br><small class="mut">{{ r['raum'] }} • {{ r['phasentitel'] or '' }}{% if r['checktitel'] %} • {{ r['checktitel'] }}{% endif %} • {{ r['aufgenommen_am'] }}</small></div>
 <form method="post" action="{{ url_for('foto_loeschen', pid=p['id'], fid=r['id']) }}" onsubmit="return confirm('Foto löschen?')"><button class="btn danger" type="submit">Löschen</button></form></div>
 {% else %}<div class="card">Noch keine Fotos. Jetzt ersten Bauschritt fotografieren!</div>{% endfor %}</div>
-<p><a class="btn sec" href="{{ url_for('projekt_detail', pid=p['id']) }}">← Zurück zum Projekt</a> <a class="btn ghost" href="{{ url_for('doku', pid=p['id']) }}">📋 Doku-Übersicht</a></p>{% endblock %}
+<p><a class="btn sec" href="{{ url_for('projekt_detail', pid=p['id']) }}">← Zurück zum Projekt</a> <a class="btn ghost" href="{{ url_for('doku', pid=p['id']) }}">📋 Doku-Übersicht</a></p>
+<div id="lb" class="lb" onclick="if(event.target===this)LB.close()">
+<span class="lb-x" onclick="LB.close()">✕</span>
+<span class="lb-prev" onclick="LB.nav(-1)">‹</span>
+<img id="lb-img" alt="">
+<div id="lb-cap" class="lb-cap"></div>
+<span class="lb-next" onclick="LB.nav(1)">›</span>
+</div>
+<script>
+var LB={items:[],i:0,
+ open:function(el){
+  this.items=Array.prototype.slice.call(document.querySelectorAll('.gallery img.zoomable'));
+  this.i=Math.max(0,this.items.indexOf(el)); this.show();
+  document.getElementById('lb').style.display='flex';
+  document.body.style.overflow='hidden';
+ },
+ show:function(){
+  var el=this.items[this.i]; if(!el) return;
+  var img=document.getElementById('lb-img');
+  img.src=el.src; img.alt=el.alt||'';
+  document.getElementById('lb-cap').textContent=el.getAttribute('data-cap')||el.alt||'';
+ },
+ nav:function(d){ if(!this.items.length) return; this.i=(this.i+d+this.items.length)%this.items.length; this.show(); },
+ close:function(){ document.getElementById('lb').style.display='none'; document.body.style.overflow=''; }
+};
+document.addEventListener('keydown',function(e){
+ if(document.getElementById('lb').style.display!=='flex') return;
+ if(e.key==='Escape')LB.close(); if(e.key==='ArrowRight')LB.nav(1); if(e.key==='ArrowLeft')LB.nav(-1);
+});
+</script>{% endblock %}

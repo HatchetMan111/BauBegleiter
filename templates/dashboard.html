@@ -1,12 +1,55 @@
 {% extends "base.html" %}{% block content %}
-<h2>Bauprojekte</h2><a class="btn" href="{{ url_for('projekt_neu') }}">＋ Grundprojekt anlegen</a>
-{% for p in projects %}{% set d,t,pc = prog[p['id']] %}
-<div class="card"><h3><a href="{{ url_for('projekt_detail', pid=p['id']) }}">{{ p['name'] }}</a></h3>
-<p><small class="mut">{{ p['adresse'] }} • {{ p['bauherr'] }} • <span class="badge st-{{ p['status'] }}">{{ p['status'] }}</span> • {{ d }}/{{ t }} Punkte ({{ pc }} %)</small></p>
-<div class="prog"><div style="width:{{pc}}%"></div></div>
-<p><a class="btn ghost" href="{{ url_for('projekt_detail', pid=p['id']) }}">Öffnen</a>
-<a class="btn sec" href="{{ url_for('doku', pid=p['id']) }}">📋 Doku</a>
-<a class="btn sec" href="{{ url_for('fotos', pid=p['id']) }}">📷 Fotos</a>
-<a class="btn sec" href="{{ url_for('leitungen', pid=p['id']) }}">🔌 Leitungen</a>
-<a class="btn sec" href="{{ url_for('anleitungen', pid=p['id']) }}">📖 Anleitungen</a></p></div>
-{% else %}<div class="card"><b>Noch kein Projekt.</b> Lege oben dein Grundprojekt mit allen Daten + Bildern an.</div>{% endfor %}{% endblock %}
+<h2>🏗️ Bauprojekte</h2>
+{% if stats.nproj %}
+<div class="stats">
+  <div class="stat"><span class="stat-n">{{ stats.nproj }}</span><span class="stat-l">Projekte</span></div>
+  <div class="stat"><span class="stat-n">{{ stats.done }}/{{ stats.total }}</span><span class="stat-l">Schritte · {{ stats.pct }} %</span></div>
+  <div class="stat"><span class="stat-n">📷 {{ stats.nfotos }}</span><span class="stat-l">Fotos</span></div>
+  <div class="stat"><span class="stat-n">🔌 {{ stats.nleit }}</span><span class="stat-l">Leitungen</span></div>
+</div>
+{% endif %}
+<p><a class="btn" href="{{ url_for('projekt_neu') }}">＋ Grundprojekt anlegen</a></p>
+{% for c in cards %}
+<div class="card proj">
+<div class="proj-head"><h3><a href="{{ url_for('projekt_detail', pid=c.p['id']) }}">{{ c.p['name'] }}</a></h3>
+<span class="badge st-{{ c.p['status'] }}">{{ c.p['status'] }}</span></div>
+<p><small class="mut">{{ c.p['adresse'] }}{% if c.p['bauherr'] %} • {{ c.p['bauherr'] }}{% endif %}</small></p>
+<div class="prog big"><div style="width:{{c.pc}}%"></div></div>
+<p class="proj-nums"><b>{{ c.d }}/{{ c.t }}</b> Schritte ({{ c.pc }} %) • 📷 {{ c.nf }} • 🔌 {{ c.nl }} • 📖 {{ c.na }}</p>
+<div class="phsegs" aria-label="Fortschritt je Bauphase">
+{% for b in c.phbars %}<span class="phseg" title="{{ b.titel }}: {{ b.done }}/{{ b.total }}"><span style="width:{{b.pct}}%"></span></span>{% endfor %}
+</div>
+{% if c.thumbs %}
+<div class="strip">{% for t in c.thumbs %}
+<a href="{{ url_for('fotos', pid=c.p['id']) }}" title="{{ t['beschreibung'] or t['originalname'] }}"><img class="thumb-sm" loading="lazy" src="{{ url_for('uploads', fname=t['dateiname']) }}" alt="{{ t['beschreibung'] or t['originalname'] }}"></a>
+{% endfor %}</div>
+{% endif %}
+<p class="actions"><a class="btn ghost" href="{{ url_for('projekt_detail', pid=c.p['id']) }}">Öffnen</a>
+<a class="btn sec" href="{{ url_for('doku', pid=c.p['id']) }}">📋 Doku</a>
+<a class="btn sec" href="{{ url_for('fotos', pid=c.p['id']) }}">📷 Fotos</a>
+<a class="btn sec" href="{{ url_for('leitungen', pid=c.p['id']) }}">🔌 Leitungen</a>
+<a class="btn sec" href="{{ url_for('anleitungen', pid=c.p['id']) }}">📖 Anleitungen</a></p></div>
+{% else %}
+<div class="card empty">
+<h3>👋 Willkommen beim Baubegleiter!</h3>
+<p>Deine komplette Baubegleitung — lokal, ohne Cloud. So geht's los:</p>
+<ol class="steps">
+<li><b>Grundprojekt anlegen</b> — Name, Adresse, Firmen, Budget und alle Stammdaten erfassen.</li>
+<li><b>Checklisten abarbeiten</b> — 9 Bauphasen mit Fallstricken, auf die du unbedingt achten musst.</li>
+<li><b>Jeden Schritt fotografieren</b> — am Handy öffnet sich direkt die Kamera, alles landet in der Datenbank.</li>
+<li><b>Später nachschlagen</b> — wo liegt welche Leitung, wie funktioniert was, Doku als PDF für die Abnahme.</li>
+</ol>
+<p><a class="btn" href="{{ url_for('projekt_neu') }}">＋ Erstes Projekt anlegen</a> <a class="btn sec" href="{{ url_for('wissen') }}">📚 Erst Wissen lesen</a></p></div>
+{% endfor %}
+{% if recent %}
+<h3>🕒 Zuletzt dokumentiert</h3>
+<div class="strip scrollx">
+{% for r in recent %}
+<a class="stripitem" href="{{ url_for('fotos', pid=r['pid']) }}">
+<img class="thumb" loading="lazy" src="{{ url_for('uploads', fname=r['dateiname']) }}" alt="{{ r['beschreibung'] or r['originalname'] }}">
+<span>{{ r['beschreibung'] or r['originalname'] }}</span>
+<small class="mut">{{ r['pname'] }}{% if r['aufgenommen_am'] %} • {{ r['aufgenommen_am'] }}{% endif %}</small>
+</a>
+{% endfor %}
+</div>
+{% endif %}{% endblock %}

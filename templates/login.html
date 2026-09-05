@@ -1,7 +1,14 @@
 {% extends "base.html" %}{% block title %}Login — Baubegleiter{% endblock %}{% block content %}
-<div class="card loginwrap"><h2>🔐 Anmelden</h2>
+<div class="card loginwrap">
+<p style="text-align:center;margin:0"><img src="{{ url_for('static', filename='icons/icon-192.png') }}" width="84" height="84" alt="Baubegleiter"></p>
+<h2 style="text-align:center">🏗️ Baubegleiter</h2>
+<ul class="feat">
+<li>📋 Checklisten für alle 9 Bauphasen mit Fallstricken</li>
+<li>📷 Jeden Schritt fotografieren — alles bleibt in der Datenbank</li>
+<li>🔌 Leitungskataster: wo liegt was, auch in 10 Jahren</li>
+</ul>
 <p><small class="mut">Standard-Login: <span class="kbd">admin</span> / <span class="kbd">admin</span> — danach in Einstellungen ändern. Alles läuft lokal, nichts geht in die Cloud.</small></p>
 {% if err %}<div class="flash err">{{ err }}</div>{% endif %}
-<form method="post"><label>Benutzer<input name="username" value="admin" required></label>
-<label>Passwort<input type="password" name="password" required></label>
+<form method="post"><label>Benutzer<input name="username" value="admin" required autocomplete="username"></label>
+<label>Passwort<input type="password" name="password" required autocomplete="current-password"></label>
 <button class="btn" type="submit">Anmelden</button></form></div>{% endblock %}

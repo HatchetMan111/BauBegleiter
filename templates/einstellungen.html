@@ -7,6 +7,14 @@
 <label>Neues Passwort<input type="password" name="neu" required></label>
 <label>Neues Passwort (Wiederholung)<input type="password" name="neu2" required></label>
 <button class="btn" type="submit">Passwort ändern</button></form></div>
+<div class="card"><h3>💽 Speicher & Umfang</h3>
+<div class="stats">
+<div class="stat"><span class="stat-n">{{ storage.db_h }}</span><span class="stat-l">Datenbank</span></div>
+<div class="stat"><span class="stat-n">{{ storage.up_h }}</span><span class="stat-l">{{ storage.up_n }} Dateien</span></div>
+<div class="stat"><span class="stat-n">{{ storage.nprojects }}</span><span class="stat-l">Projekte</span></div>
+<div class="stat"><span class="stat-n">{{ storage.nphotos }}</span><span class="stat-l">Fotos</span></div>
+</div>
+<p><small class="mut">{{ storage.ndone }}/{{ storage.nchecks }} Schritte erledigt • {{ storage.nleit }} Leitungen • {{ storage.nanl }} Anleitungen</small></p></div>
 <div class="card"><h3>💾 Backup / Daten</h3>
 <p><small class="mut">Datenbank: <span class="kbd">{{ dbpath }}</span><br>Port: <span class="kbd">{{ port }}</span><br>
 Fotos liegen in <span class="kbd">data/uploads/</span>. Für Voll-Backup zusätzlich den Upload-Ordner kopieren.</small></p>

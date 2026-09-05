@@ -10,6 +10,12 @@
 <div class="card meta"><b>Stammdaten:</b> Bauweise: {{ p['bauweise'] }} | Planer: {{ p['planer'] }} | Bauleiter: {{ p['bauleiter'] }}<br>
 Firmen: {{ p['firmen'] }}<br>Start: {{ p['start_datum'] }} | Geplant fertig: {{ p['ende_geplant'] }} | Budget: {{ p['budget'] }} | Status: <span class="badge st-{{ p['status'] }}">{{ p['status'] }}</span><br>
 Notizen: {{ p['notizen'] }}</div>
+{% if recent %}
+<div class="card"><b>🕒 Zuletzt dokumentiert</b> <a href="{{ url_for('fotos', pid=p['id']) }}"><small>alle {{ fotos_total }} ansehen →</small></a>
+<div class="strip">{% for r in recent %}
+<a href="{{ url_for('uploads', fname=r['dateiname']) }}" title="{{ r['beschreibung'] or r['originalname'] }}"><img class="thumb-sm" loading="lazy" src="{{ url_for('uploads', fname=r['dateiname']) }}" alt="{{ r['beschreibung'] or r['originalname'] }}"></a>
+{% endfor %}</div></div>
+{% endif %}
 
 <nav class="toc" aria-label="Bauablauf">
   <span class="toc-t">Bauablauf:</span>

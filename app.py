@@ -556,13 +556,85 @@ def logout():
     return redirect(url_for("login"))
 
 
+IMG_EXT = ("%.png", "%.jpg", "%.jpeg", "%.webp", "%.gif")
+
+
+def is_image_name(name):
+    n = (name or "").lower()
+    return n.endswith((".png", ".jpg", ".jpeg", ".webp", ".gif"))
+
+
+def fmt_size(num_bytes):
+    try:
+        b = float(num_bytes)
+    except (TypeError, ValueError):
+        return "–"
+    if b >= 1048576:
+        return f"{b / 1048576:.1f} MB"
+    if b >= 1024:
+        return f"{b / 1024:.0f} KB"
+    return f"{int(b)} B"
+
+
+def dir_size(path):
+    total, count = 0, 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            fp = os.path.join(root, f)
+            try:
+                if not os.path.islink(fp):
+                    total += os.path.getsize(fp)
+                    count += 1
+            except OSError:
+                pass
+    return total, count
+
+
 @app.route("/")
 @login_required
 def index():
     db = get_db()
     projects = db.execute("SELECT * FROM projects ORDER BY id DESC").fetchall()
-    prog = {p["id"]: project_progress(db, p["id"]) for p in projects}
-    return render_template("dashboard.html", projects=projects, prog=prog,
+    phases = db.execute("SELECT * FROM phases ORDER BY sort").fetchall()
+    cards = []
+    g_done = g_total = 0
+    for p in projects:
+        ensure_project_checks(db, p["id"])
+        d, t, pc = project_progress(db, p["id"])
+        g_done += d
+        g_total += t
+        phbars = []
+        for ph in phases:
+            dd = db.execute(
+                """SELECT COUNT(*) FROM project_checks pc JOIN checklist c ON c.id=pc.checklist_id
+                   WHERE pc.project_id=? AND c.phase_id=? AND pc.erledigt=1""",
+                (p["id"], ph["id"])).fetchone()[0]
+            tt = db.execute("SELECT COUNT(*) FROM checklist WHERE phase_id=?", (ph["id"],)).fetchone()[0]
+            phbars.append({"titel": ph["titel"], "done": dd, "total": tt,
+                           "pct": round(dd / tt * 100) if tt else 0})
+        thumbs = db.execute(
+            """SELECT dateiname, originalname, beschreibung FROM photos
+               WHERE project_id=? AND (dateiname LIKE '%.png' OR dateiname LIKE '%.jpg'
+                OR dateiname LIKE '%.jpeg' OR dateiname LIKE '%.webp' OR dateiname LIKE '%.gif')
+               ORDER BY id DESC LIMIT 4""", (p["id"],)).fetchall()
+        nf = db.execute("SELECT COUNT(*) FROM photos WHERE project_id=?", (p["id"],)).fetchone()[0]
+        nl = db.execute("SELECT COUNT(*) FROM leitungen WHERE project_id=?", (p["id"],)).fetchone()[0]
+        na = db.execute("SELECT COUNT(*) FROM anleitungen WHERE project_id=?", (p["id"],)).fetchone()[0]
+        cards.append({"p": p, "d": d, "t": t, "pc": pc, "phbars": phbars,
+                      "thumbs": thumbs, "nf": nf, "nl": nl, "na": na})
+    db.commit()
+    recent = db.execute(
+        """SELECT ph.dateiname, ph.beschreibung, ph.originalname, ph.aufgenommen_am,
+                  pr.name AS pname, pr.id AS pid
+           FROM photos ph JOIN projects pr ON pr.id=ph.project_id
+           WHERE ph.dateiname LIKE '%.png' OR ph.dateiname LIKE '%.jpg'
+              OR ph.dateiname LIKE '%.jpeg' OR ph.dateiname LIKE '%.webp' OR ph.dateiname LIKE '%.gif'
+           ORDER BY ph.id DESC LIMIT 8""").fetchall()
+    stats = {"nproj": len(projects), "done": g_done, "total": g_total,
+             "pct": round(g_done / g_total * 100) if g_total else 0,
+             "nfotos": db.execute("SELECT COUNT(*) FROM photos").fetchone()[0],
+             "nleit": db.execute("SELECT COUNT(*) FROM leitungen").fetchone()[0]}
+    return render_template("dashboard.html", cards=cards, recent=recent, stats=stats,
                            user=current_user())
 
 
@@ -634,9 +706,14 @@ def projekt_detail(pid):
     done, total, pct = project_progress(db, pid)
     fotos_total = db.execute("SELECT COUNT(*) FROM photos WHERE project_id=?", (pid,)).fetchone()[0]
     leit_total = db.execute("SELECT COUNT(*) FROM leitungen WHERE project_id=?", (pid,)).fetchone()[0]
+    recent = db.execute(
+        """SELECT dateiname, originalname, beschreibung FROM photos
+           WHERE project_id=? AND (dateiname LIKE '%.png' OR dateiname LIKE '%.jpg'
+            OR dateiname LIKE '%.jpeg' OR dateiname LIKE '%.webp' OR dateiname LIKE '%.gif')
+           ORDER BY id DESC LIMIT 6""", (pid,)).fetchall()
     return render_template("project_detail.html", p=p, data=data, done=done,
                            total=total, pct=pct, fotos_total=fotos_total,
-                           leit_total=leit_total)
+                           leit_total=leit_total, recent=recent)
 
 
 @app.route("/projekt/<int:pid>/edit", methods=["GET", "POST"])
@@ -1028,8 +1105,24 @@ def einstellungen():
     except Exception:
         traceback.print_exc()
         msg = "Fehler (komplette Kette):\n" + traceback.format_exc()
+    try:
+        db_size = os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0
+    except OSError:
+        db_size = 0
+    up_size, up_n = dir_size(UPLOAD_DIR)
+    nchecks = db.execute("SELECT COUNT(*) FROM checklist").fetchone()[0] or 0
+    ndone = db.execute("SELECT COUNT(*) FROM project_checks WHERE erledigt=1").fetchone()[0] or 0
+    storage = {
+        "db_h": fmt_size(db_size),
+        "up_h": fmt_size(up_size), "up_n": up_n,
+        "nprojects": db.execute("SELECT COUNT(*) FROM projects").fetchone()[0] or 0,
+        "nphotos": db.execute("SELECT COUNT(*) FROM photos").fetchone()[0] or 0,
+        "nleit": db.execute("SELECT COUNT(*) FROM leitungen").fetchone()[0] or 0,
+        "nanl": db.execute("SELECT COUNT(*) FROM anleitungen").fetchone()[0] or 0,
+        "nchecks": nchecks, "ndone": ndone,
+    }
     return render_template("einstellungen.html", msg=msg, user=current_user(),
-                           dbpath=DB_PATH, port=PORT)
+                           dbpath=DB_PATH, port=PORT, storage=storage)
 
 
 @app.route("/einstellungen/backup")
