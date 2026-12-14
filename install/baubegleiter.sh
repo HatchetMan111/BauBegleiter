@@ -14,7 +14,7 @@ APP="baubegleiter"
 REPO_URL="https://github.com/HatchetMan111/BauBegleiter.git"
 RAW_URL="https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh"
 BRANCH="main"
-APP_COMMIT="${APP_COMMIT:-}"  # leer = Branch-Stand; gesetzt = exakter Commit-SHA (Release-Pin, s. README)
+APP_COMMIT="${APP_COMMIT:-b1f9add8d5e75fa3fc2f19719c6c42162ff3d157}"  # Release-Pin: exakter App-Commit (per ENV leer = Branch main). Bei neuem Release hier bump-en.
 APP_DIR="/opt/baubegleiter"
 DATA_DIR="/var/lib/baubegleiter"
 SERVICE_NAME="baubegleiter"
