@@ -14,14 +14,16 @@ und SQLite-Datenbank für spätere Rückgriffe. Keine Cloud — sensible Daten b
 > `USER`/`REPO` anpassen bzw. dieses Repo forken und URL ersetzen.
 
 ```bash
-bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
+curl -fsSL --proto '=https' -o /tmp/baubegleiter.sh https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh && test -s /tmp/baubegleiter.sh && bash /tmp/baubegleiter.sh
 ```
 
 Debug mit Voll-Log (`bash -x`):
 
 ```bash
-bash -x -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
+curl -fsSL --proto '=https' -o /tmp/baubegleiter.sh https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh && test -s /tmp/baubegleiter.sh && bash -x /tmp/baubegleiter.sh
 ```
+
+> Warum nicht mehr `wget … | bash`? Bei fehlgeschlagenem Download würde ein leeres/teilweises Script still „erfolgreich" laufen bzw. abbrechen. So lädt `curl -f` die Datei sichtbar, `test -s` prüft, dass etwas da ist, erst dann wird ausgeführt. Den App-Code pinnt der Installer auf einen exakten Commit (`APP_COMMIT` im Script, Release-Stand) statt beweglichem `main`.
 
 Der Installer (Community-Scripts-konform, `set -euo pipefail`, idempotent):
 1. wählt freie CT-ID (ab 120, via `CTID=...` übersteuerbar), Standard 2 vCPU / 2048 MB / 8 GB
@@ -33,7 +35,7 @@ Der Installer (Community-Scripts-konform, `set -euo pipefail`, idempotent):
 Umgebung übersteuerbar, z. B.:
 
 ```bash
-CTID=150 CT_HOSTNAME=baubegleiter CPU=2 RAM=2048 DISK=10 IPCONFIG="ip=192.168.1.50/24,gw=192.168.1.1" bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
+curl -fsSL -o /tmp/baubegleiter.sh https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh && test -s /tmp/baubegleiter.sh && CTID=150 CT_HOSTNAME=baubegleiter CPU=2 RAM=2048 DISK=10 IPCONFIG="ip=192.168.1.50/24,gw=192.168.1.1" bash /tmp/baubegleiter.sh
 ```
 
 (`IP=` geht als Alias für `IPCONFIG`; storages/template werden automatisch erkannt.)

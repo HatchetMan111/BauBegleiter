@@ -2,18 +2,19 @@
 # ============================================================================
 # BauBegleiter — Proxmox LXC Einzeiler-Installer (Community-Scripts-Stil)
 # App: lokale Baubegleitung mit Checklisten, Foto-Doku, Leitungskataster, DB
-# Aufruf auf dem Proxmox-HOST als root:
-#   bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
-# Debug bei Fehlern:
-#   bash -x -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh)"
+# Aufruf auf dem Proxmox-HOST als root (Datei laden, pruefen, ausfuehren —
+# KEIN wget|bash mehr: ein fehlgeschlagener Download darf nicht als Erfolg enden):
+#   curl -fsSL --proto '=https' -o /tmp/baubegleiter.sh https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh && test -s /tmp/baubegleiter.sh && bash /tmp/baubegleiter.sh
+# Debug bei Fehlern:  bash -x /tmp/baubegleiter.sh
 # ============================================================================
-set -euo pipefail
+set -Eeuo pipefail
 
 # ----------------------------- Variablen (oben, anpassbar) -------------------
 APP="baubegleiter"
 REPO_URL="https://github.com/HatchetMan111/BauBegleiter.git"
 RAW_URL="https://raw.githubusercontent.com/HatchetMan111/BauBegleiter/main/install/baubegleiter.sh"
 BRANCH="main"
+APP_COMMIT="${APP_COMMIT:-}"  # leer = Branch-Stand; gesetzt = exakter Commit-SHA (Release-Pin, s. README)
 APP_DIR="/opt/baubegleiter"
 DATA_DIR="/var/lib/baubegleiter"
 SERVICE_NAME="baubegleiter"
@@ -60,7 +61,7 @@ on_err() {
   fi
   echo "" >&2
   echo "Tipp: erneut mit bash -x ausfuehren fuer Voll-Log:" >&2
-  echo "  bash -x -c \"\$(wget -qLO - $RAW_URL)\"" >&2
+  echo "  curl -fsSL -o /tmp/baubegleiter.sh $RAW_URL && test -s /tmp/baubegleiter.sh && bash -x /tmp/baubegleiter.sh" >&2
   echo "=================================================" >&2
   exit "$FAIL_CODE"
 }
@@ -72,6 +73,43 @@ msg_warn() { echo -e "\e[1;33m[WARN]\e[0m $*"; }
 if [[ $EUID -ne 0 ]]; then echo "Bitte als root auf dem Proxmox-Host ausfuehren." >&2; exit 1; fi
 command -v pct >/dev/null 2>&1 || { echo "pct nicht gefunden — kein Proxmox-Host?" >&2; exit 1; }
 msg_ok "Proxmox-Host erkannt: $(pveversion 2>/dev/null | head -n1 || echo unbekannt)"
+
+# ----------------------------- Lock + Eingabe-Validierung (Preflight) -------
+# Parallele Laeufe wuerden sonst beide dieselbe freie CT-ID waehlen (TOCTOU)
+# und gleichzeitig im selben Gast installieren. Lock wird per FD gehalten
+# und beim Prozessende automatisch freigegeben.
+exec 200>/run/lock/baubegleiter-install.lock
+flock -n 200 || { echo "FEHLER: Ein BauBegleiter-Installer laeuft bereits (Lock /run/lock/baubegleiter-install.lock)." >&2; exit 1; }
+
+die() { echo "FEHLER: $*" >&2; exit 1; }
+validate_uint() { # $1=Name $2=Wert $3=Min $4=Max
+  [[ "$2" =~ ^[0-9]+$ ]] || die "$1 muss eine ganze Zahl sein, ist aber: '$2'"
+  (( $2 >= $3 && $2 <= $4 )) || die "$1 ausserhalb gueltigen Bereichs $3..$4: $2"
+}
+validate_uint CPU "$CPU" 1 256
+validate_uint RAM "$RAM" 512 1048576
+validate_uint DISK "$DISK" 2 10000
+[[ "$UNPRIVILEGED" == "0" || "$UNPRIVILEGED" == "1" ]] || die "UNPRIVILEGED muss 0 oder 1 sein: '$UNPRIVILEGED'"
+[[ "$ONBOOT" == "0" || "$ONBOOT" == "1" ]] || die "ONBOOT muss 0 oder 1 sein: '$ONBOOT'"
+[[ "$CT_HOSTNAME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || die "CT_HOSTNAME ungueltig: '$CT_HOSTNAME'"
+ip link show "$BRIDGE" >/dev/null 2>&1 || die "Bridge '$BRIDGE' existiert auf diesem Host nicht (ip link pruefen)."
+IPV4='[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'
+if [[ "$IPCONFIG" != "dhcp" && "$IPCONFIG" != "none" ]]; then
+  [[ "$IPCONFIG" =~ ^ip=${IPV4}/[0-9]+(,gw=${IPV4})?(,mtu=[0-9]+)?$ ]] \
+    || die "IPCONFIG ungueltig: '$IPCONFIG' (erwartet: dhcp | none | ip=A.B.C.D/PREFIX[,gw=A.B.C.D])"
+fi
+if [[ -n "$CTID" ]]; then
+  validate_uint CTID "$CTID" 100 999999999
+  if command -v qm >/dev/null 2>&1 && qm status "$CTID" >/dev/null 2>&1; then
+    die "VMID $CTID gehoert zu einer VM — bitte freie CT-ID waehlen."
+  fi
+  if pct status "$CTID" >/dev/null 2>&1; then
+    EXISTING_HOSTNAME="$(pct config "$CTID" | awk -F': ' '/^hostname:/{print $2}')"
+    [[ "$EXISTING_HOSTNAME" == "$CT_HOSTNAME" ]] \
+      || die "Container $CTID existiert bereits (Hostname: '${EXISTING_HOSTNAME:-unbekannt}'), ist aber nicht '$CT_HOSTNAME' — ich installiere nicht in fremde Container. Freie CTID waehlen oder CT entfernen."
+    msg_warn "Container $CTID ($CT_HOSTNAME) existiert bereits — Update-Pfad wird spaeter geprueft."
+  fi
+fi
 
 # ----------------------------- Storage (Auto-Erkennung) -----------------------
 detect_storage() { # $1 = content-typ, liefert ersten aktiven Storage
@@ -96,50 +134,98 @@ if ! storage_exists "$TEMPLATE_STORAGE"; then
 fi
 msg_ok "Rootfs-Storage: $STORAGE | Template-Storage: $TEMPLATE_STORAGE"
 
+# Endpruefung: Fallbacks (local-lvm/local) duerfen nicht blind durchlaufen.
+storage_has_content() { # $1=Storage $2=Content-Typ
+  pvesm status -content "$2" 2>/dev/null | awk 'NR>1 && $3=="active" {print $1}' | grep -qx "$1"
+}
+storage_exists "$STORAGE" || die "Rootfs-Storage '$STORAGE' existiert nicht (pvesm status pruefen oder STORAGE=... setzen)."
+storage_has_content "$STORAGE" rootdir || die "Storage '$STORAGE' bietet kein aktives 'rootdir'-Content (fuer LXC-Rootfs ungeeignet)."
+storage_exists "$TEMPLATE_STORAGE" || die "Template-Storage '$TEMPLATE_STORAGE' existiert nicht (pvesm status pruefen oder TEMPLATE_STORAGE=... setzen)."
+storage_has_content "$TEMPLATE_STORAGE" vztmpl || die "Storage '$TEMPLATE_STORAGE' bietet kein aktives 'vztmpl'-Content (keine LXC-Templates moeglich)."
+# Freien Platz gegen DISK pruefen (pvesm status: Name Type Status Total Used Available % —
+# Werteangabe in KiB; bei unparsed/0 wird nur gewarnt statt falsch abzubrechen)
+AVAIL_KIB="$(pvesm status 2>/dev/null | awk -v s="$STORAGE" '$1==s {print $6}')"
+if [[ "$AVAIL_KIB" =~ ^[0-9]+$ && "$AVAIL_KIB" -gt 0 ]]; then
+  (( AVAIL_KIB >= DISK * 1024 * 1024 )) || die "Storage '$STORAGE' hat zu wenig freien Platz: ca. $((AVAIL_KIB / 1024 / 1024)) GB frei, benoetigt: ${DISK} GB (DISK reduzieren oder anderen STORAGE waehlen)."
+fi
+
 # ----------------------------- CT-ID (frei gegen CT+VM) -----------------------
 next_free_ctid() {
   local id=120
-  while pct status "$id" >/dev/null 2>&1 || qm status "$id" >/dev/null 2>&1; do id=$((id+1)); done
+  while (( id <= 999999999 )); do
+    pct status "$id" >/dev/null 2>&1 && { id=$((id+1)); continue; }
+    command -v qm >/dev/null 2>&1 && qm status "$id" >/dev/null 2>&1 && { id=$((id+1)); continue; }
+    break
+  done
+  (( id <= 999999999 )) || return 1
   echo "$id"
 }
 if [[ -z "$CTID" ]]; then CTID="$(next_free_ctid)"; fi
 msg_info "CT-ID: $CTID | Hostname: $CT_HOSTNAME | CPU: $CPU | RAM: ${RAM}MB | Disk: ${DISK}GB | Net: $BRIDGE ($IPCONFIG)"
 
-# ----------------------------- Template (robust, mehrstufig) -----------------
+# ----------------------------- Template (robust, mehrstufig, generisch) -----
+# Familie + Architektur werden aus $TEMPLATE bzw. der Host-Architektur
+# abgeleitet statt hart auf debian-12/amd64 zu filtern (Custom-TEMPLATE
+# und arm64-Hosts muessen funktionieren).
+case "$(uname -m)" in
+  aarch64|arm64) TEMPLATE_ARCH="arm64" ;;
+  *) TEMPLATE_ARCH="amd64" ;;
+esac
+TEMPLATE_FAMILY="${TEMPLATE%%_*}"  # z. B. debian-12-standard (alles vor erstem _)
 # Stufe 1: pvesm list -> stabile Volid-Spalte (1. Spalte, z. B. local:vztmpl/...)
 list_local_template_vols() {
   pvesm list "$TEMPLATE_STORAGE" --content vztmpl 2>/dev/null \
     | awk 'NR>1 && $1 ~ /:vztmpl\// {print $1}' \
-    | grep -E 'debian-12-standard_.*_amd64\.tar\.(zst|gz|xz)$' | sort -V
+    | grep -E ":vztmpl/${TEMPLATE_FAMILY}_.*_${TEMPLATE_ARCH}\\.tar\\.(zst|gz|xz)$" | sort -V
+}
+pick_exact_template_vol() {
+  pvesm list "$TEMPLATE_STORAGE" --content vztmpl 2>/dev/null \
+    | awk 'NR>1 && $1 ~ /:vztmpl\// {print $1}' \
+    | grep -E ":vztmpl/${TEMPLATE}$" | head -n1
 }
 # Stufe 2: Dateisystem direkt (Standard-Cache + gemountete Storages)
 list_cache_files() {
   local d
   for d in /var/lib/vz/template/cache /mnt/pve/*/template/cache; do
     [[ -d "$d" ]] || continue
-    ls "$d"/debian-12-standard_*_amd64.tar.* 2>/dev/null || true
+    ls "$d"/"${TEMPLATE_FAMILY}"_*_"${TEMPLATE_ARCH}".tar.* 2>/dev/null || true
   done | sort -V | uniq
+}
+# VolID aus Cache-Pfad: Storage ist der, auf dem die Datei wirklich liegt
+# (nicht blind $TEMPLATE_STORAGE, dessen Cache-Verzeichnis ein anderer sein kann)
+volid_from_cache_file() { # $1 = Dateipfad
+  local storage
+  case "$1" in
+    /var/lib/vz/template/cache/*) echo "local:vztmpl/$(basename -- "$1")" ;;
+    /mnt/pve/*/template/cache/*)
+      storage="$(printf '%s' "$1" | cut -d/ -f4)"
+      echo "${storage}:vztmpl/$(basename -- "$1")" ;;
+    *) return 1 ;;
+  esac
 }
 pick_newest() { sort -V | tail -n1; }
 
-msg_info "Aktualisiere Template-Liste (pveam update) ..."
-pveam update
-
-TEMPLATE_VOL="$(list_local_template_vols | pick_newest || true)"
+# Lokale Stufen zuerst: Ein vorhandenes Template braucht kein Netz —
+# ein fehlschlagendes `pveam update` darf den Lauf nicht blockieren.
+msg_info "Suche Template lokal (pvesm list / Cache): Familie '$TEMPLATE_FAMILY', Arch '$TEMPLATE_ARCH' ..."
+TEMPLATE_VOL="$(pick_exact_template_vol || true)"
+[[ -z "$TEMPLATE_VOL" ]] && TEMPLATE_VOL="$(list_local_template_vols | pick_newest || true)"
 if [[ -z "$TEMPLATE_VOL" ]]; then
   # pvesm fand nichts, aber Datei liegt im Cache (passierte real: Download sagte
-  # "file already") -> Volid aus Dateiname bauen
+  # "file already") -> Volid vom echten Storage der Datei ableiten
   NEWEST_FILE="$(list_cache_files | pick_newest || true)"
   if [[ -n "$NEWEST_FILE" ]]; then
     msg_warn "pvesm list leer, aber Cache-Datei existiert: $NEWEST_FILE"
-    TEMPLATE_VOL="${TEMPLATE_STORAGE}:vztmpl/$(basename "$NEWEST_FILE")"
+    TEMPLATE_VOL="$(volid_from_cache_file "$NEWEST_FILE" || true)"
   fi
 fi
 if [[ -z "$TEMPLATE_VOL" ]]; then
-  # Stufe 3: Download (exaktes Template bevorzugt, sonst neuestes verfuegbares)
+  # Stufe 3: Download (exaktes Template bevorzugt, sonst neuestes der Familie)
+  msg_info "Aktualisiere Template-Liste (pveam update) ..."
+  pveam update || msg_warn "pveam update fehlgeschlagen (Netz/DNS zum Mirror?) — versuche Download trotzdem."
   TO_DL="$TEMPLATE"
   if ! pveam available 2>/dev/null | awk '{print $2}' | grep -qx "$TEMPLATE"; then
-    AVAIL="$(pveam available 2>/dev/null | awk '{print $2}' | grep -E 'debian-12-standard_.*_amd64\.tar\.(zst|gz|xz)$' | sort -V | tail -n1 || true)"
+    AVAIL="$(pveam available 2>/dev/null | awk '{print $2}' | grep -E "^${TEMPLATE_FAMILY}_.*_${TEMPLATE_ARCH}\\.tar\\.(zst|gz|xz)$" | sort -V | tail -n1 || true)"
     if [[ -n "$AVAIL" ]]; then
       msg_warn "Template '$TEMPLATE' nicht verfuegbar — nutze: $AVAIL"
       TO_DL="$AVAIL"
@@ -147,17 +233,22 @@ if [[ -z "$TEMPLATE_VOL" ]]; then
   fi
   msg_info "Lade Template $TO_DL nach $TEMPLATE_STORAGE ..."
   pveam download "$TEMPLATE_STORAGE" "$TO_DL"
-  TEMPLATE_VOL="$(list_local_template_vols | pick_newest || true)"
+  # Download-Ziel ist explizit $TEMPLATE_STORAGE — diese VolID zuerst verifizieren
+  if pvesm list "$TEMPLATE_STORAGE" --content vztmpl 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "${TEMPLATE_STORAGE}:vztmpl/${TO_DL}"; then
+    TEMPLATE_VOL="${TEMPLATE_STORAGE}:vztmpl/${TO_DL}"
+  else
+    TEMPLATE_VOL="$(list_local_template_vols | pick_newest || true)"
+  fi
   if [[ -z "$TEMPLATE_VOL" ]]; then
     NEWEST_FILE="$(list_cache_files | pick_newest || true)"
     if [[ -n "$NEWEST_FILE" ]]; then
-      TEMPLATE_VOL="${TEMPLATE_STORAGE}:vztmpl/$(basename "$NEWEST_FILE")"
+      TEMPLATE_VOL="$(volid_from_cache_file "$NEWEST_FILE" || true)"
     fi
   fi
 fi
 if [[ -z "$TEMPLATE_VOL" ]]; then
   echo "" >&2
-  echo "FEHLER: Kein Debian-12-Template in Storage '$TEMPLATE_STORAGE' gefunden." >&2
+  echo "FEHLER: Kein Template der Familie '${TEMPLATE_FAMILY}_*_${TEMPLATE_ARCH}' in Storage '$TEMPLATE_STORAGE' gefunden (TEMPLATE=$TEMPLATE)." >&2
   echo "--- pvesm list $TEMPLATE_STORAGE --content vztmpl (roh) ---" >&2
   pvesm list "$TEMPLATE_STORAGE" --content vztmpl >&2 || true
   echo "--- pveam list $TEMPLATE_STORAGE (roh) ---" >&2
@@ -239,7 +330,7 @@ if ! wait_for_ip 60; then
     echo "" >&2
     echo "FEHLER: Container bekommt keine IP auf $BRIDGE." >&2
     echo "Pruefen: DHCP-Server/Router auf $BRIDGE aktiv? Ggf. statisch setzen:" >&2
-    echo "  IPCONFIG=\"ip=192.168.178.50/24,gw=192.168.178.1\" bash -c \"\$(wget -qLO - $RAW_URL)\"" >&2
+    echo "  curl -fsSL -o /tmp/baubegleiter.sh $RAW_URL && test -s /tmp/baubegleiter.sh && IPCONFIG=\"ip=192.168.178.50/24,gw=192.168.178.1\" bash /tmp/baubegleiter.sh" >&2
     pct exec "$CTID" -- ip addr >&2 || true
     exit 1
   fi
@@ -270,12 +361,29 @@ msg_ok "Systempakete installiert."
 msg_info "Hole App-Code aus $REPO_URL (Branch $BRANCH) nach $APP_DIR ..."
 pct exec "$CTID" -- bash -c "set -euo pipefail
   if [[ -d $APP_DIR/.git ]]; then
-    git -C $APP_DIR fetch --all
-    git -C $APP_DIR checkout $BRANCH || true
-    git -C $APP_DIR pull --ff-only origin $BRANCH || git -C $APP_DIR reset --hard origin/$BRANCH
+    git -C $APP_DIR fetch --all || { echo 'FEHLER: Repo in $APP_DIR defekt (evtl. abgebrochener Clone). Sanierung: im Container rm -rf $APP_DIR, dann Installer erneut starten.' >&2; exit 1; }
+    # Nicht-destruktiv: lokale Aenderungen werden NIE still ueberschrieben (kein reset --hard).
+    if [[ -n \"\$(git -C $APP_DIR status --porcelain)\" ]]; then
+      BK=\"/root/baubegleiter-app-backup-\$(date +%F-%H%M%S).tgz\"
+      if tar czf \"\$BK\" -C \"\$(dirname $APP_DIR)\" \"\$(basename $APP_DIR)\" 2>/dev/null; then BKOK=\"Backup: \$BK\"; else BKOK='(Backup-Versuch fehlgeschlagen)'; fi
+      echo \"FEHLER: Lokale Aenderungen in $APP_DIR — Update abgebrochen, nichts ueberschrieben. \$BKOK\" >&2
+      echo 'Bitte Aenderungen pruefen (git -C $APP_DIR status), committen/verwerfen und erneut starten.' >&2
+      exit 1
+    fi
+    if [[ -n \"$APP_COMMIT\" ]]; then
+      git -C $APP_DIR checkout \"$APP_COMMIT\"
+    else
+      git -C $APP_DIR checkout $BRANCH
+      git -C $APP_DIR pull --ff-only origin $BRANCH || { echo 'FEHLER: git pull --ff-only fehlgeschlagen (lokale Commits/Divergenz?) — nichts ueberschrieben, bitte manuell pruefen: git -C $APP_DIR status' >&2; exit 1; }
+    fi
   else
-    rm -rf $APP_DIR
-    git clone --branch $BRANCH --depth 1 $REPO_URL $APP_DIR
+    rm -rf \"$APP_DIR\"
+    git clone --no-checkout --branch $BRANCH $REPO_URL \"$APP_DIR\"
+    if [[ -n \"$APP_COMMIT\" ]]; then
+      git -C $APP_DIR checkout \"$APP_COMMIT\"
+    else
+      git -C $APP_DIR checkout $BRANCH
+    fi
   fi
   echo '--- Repo-Inhalt:'; ls -la $APP_DIR
   test -f $APP_DIR/app.py || { echo 'FEHLER: app.py fehlt im Repo!' >&2; exit 1; }
@@ -287,7 +395,7 @@ msg_ok "App-Code bereit."
 msg_info "Richte venv + pip-Pakete ein ..."
 pct exec "$CTID" -- bash -c "set -euo pipefail
   python3 -m venv $APP_DIR/venv
-  $APP_DIR/venv/bin/pip install --upgrade pip
+  # Kein pip-Upgrade: venv-pip reicht fuer die gepinnten ==-Versionen in requirements.txt
   $APP_DIR/venv/bin/pip install -r $APP_DIR/requirements.txt
 "
 msg_ok "Python-Abhaengigkeiten installiert."
